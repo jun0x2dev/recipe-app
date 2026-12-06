@@ -37,4 +37,3 @@
 | Backend | Spring Boot, Kotlin, PostgreSQL |
 | AI | Python, FastAPI, Ollama |
 | Infra | Docker, Docker Compose |
-
