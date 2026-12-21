@@ -3,9 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
-import { AppButton } from '../../../components/AppButton';
 import { DdongLottie } from '../../../components/DdongLottie';
-import { useAppTheme } from '../../../theme/useAppTheme';
 import { useAuth } from '../AuthContext';
 import { SocialLoginButton } from '../components/SocialLoginButton';
 import { loginWithGoogleIdToken, loginWithNaverAccessToken } from '../services/authApi';
@@ -42,7 +40,6 @@ function useGoogleLoginFallback(): NativeGoogleLoginResult {
  * - 하단: Apple → 네이버 → Google 순서 버튼 (gap 8px, padding 20px)
  */
 export function LoginScreen() {
-  const theme = useAppTheme();
   const { signIn } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -108,21 +105,6 @@ export function LoginScreen() {
 
     exchangeToken();
   }, [nativeGoogle.idToken, signIn]);
-
-  /**
-   * - 브라우저 개발 확인용으로 인증 화면을 우회한다.
-   */
-  const handleWebPreview = () => {
-    signIn(
-      {
-        accessToken: 'web-preview-access-token',
-        refreshToken: 'web-preview-refresh-token',
-        tokenType: 'Bearer',
-      },
-      'email',
-    );
-    router.replace('/');
-  };
 
   /**
    * - 네이버 로그인 버튼 클릭 흐름을 처리한다.
@@ -213,15 +195,6 @@ export function LoginScreen() {
         <View>
           <SocialLoginButton provider="google" disabled={isLoading} onPress={handleGoogleLogin} />
         </View>
-        {Platform.OS === 'web' ? (
-          <AppButton
-            label="브라우저에서 둘러보기"
-            theme={theme}
-            variant="secondary"
-            disabled={isLoading}
-            onPress={handleWebPreview}
-          />
-        ) : null}
         <Text accessibilityRole="link" style={styles.terms} onPress={() => router.push('/terms')}>
           로그인하면 <Text style={styles.termsLink}>이용약관 및 개인정보 처리방침</Text>에 동의한 것으로 봅니다.
         </Text>
