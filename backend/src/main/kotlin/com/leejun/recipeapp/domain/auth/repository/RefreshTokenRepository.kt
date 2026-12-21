@@ -2,6 +2,8 @@ package com.leejun.recipeapp.domain.auth.repository
 
 import com.leejun.recipeapp.domain.auth.entity.RefreshToken
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
+import org.springframework.data.jpa.repository.Query
 import java.util.Optional
 
 /**
@@ -11,4 +13,8 @@ import java.util.Optional
  */
 interface RefreshTokenRepository : JpaRepository<RefreshToken, Long> {
     fun findByTokenHashAndRevokedAtIsNull(tokenHash: String): Optional<RefreshToken>
+
+    @Modifying
+    @Query("DELETE FROM RefreshToken e WHERE e.user.id = :userId")
+    fun deleteAllByUserId(userId: Long)
 }

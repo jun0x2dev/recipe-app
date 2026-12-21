@@ -31,8 +31,8 @@ class RecipeServiceImpl(
 
     @Transactional
     override fun createRecipe(userId: Long, request: CreateRecipeRequest): RecipeResponse {
-        val user = userRepository.findById(userId)
-            .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
+        val user = userRepository.findByIdAndDeletedAtIsNull(userId)
+            ?: throw CustomException(ErrorCode.USER_NOT_FOUND)
 
         val recipe = Recipe.create(
             user = user,
@@ -141,8 +141,8 @@ class RecipeServiceImpl(
     @Transactional
     override fun toggleLike(userId: Long, recipeId: Long): Boolean {
         val recipe = findActiveRecipeOrThrow(recipeId)
-        val user = userRepository.findById(userId)
-            .orElseThrow { CustomException(ErrorCode.USER_NOT_FOUND) }
+        val user = userRepository.findByIdAndDeletedAtIsNull(userId)
+            ?: throw CustomException(ErrorCode.USER_NOT_FOUND)
 
         val alreadyLiked = recipeLikeRepository.existsByUserIdAndRecipeId(userId, recipeId)
 

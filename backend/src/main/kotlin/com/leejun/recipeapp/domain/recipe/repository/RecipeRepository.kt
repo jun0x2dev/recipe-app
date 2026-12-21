@@ -5,6 +5,7 @@ import com.leejun.recipeapp.domain.recipe.entity.RecipeVisibility
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 
 /**
@@ -17,6 +18,24 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
      * - 삭제되지 않은 단일 레시피를 조회한다.
      */
     fun findByIdAndDeletedAtIsNull(id: Long): Recipe?
+
+    /**
+     * - 논리 삭제된 것을 포함해 사용자의 모든 레시피를 조회한다. 탈퇴 처리에 사용한다.
+     */
+    fun findAllByUserId(userId: Long): List<Recipe>
+
+    /**
+     * - 사용자가 좋아요한 레시피의 좋아요 수를 하나씩 줄인다. 좋아요를 지우기 전에 호출한다.
+     */
+    @Modifying
+    @Query(
+        """
+        UPDATE Recipe r SET r.likeCount = r.likeCount - 1
+        WHERE r.likeCount > 0
+          AND r.id IN (SELECT l.recipe.id FROM RecipeLike l WHERE l.user.id = :userId)
+        """
+    )
+    fun decrementLikeCountOfRecipesLikedBy(userId: Long)
 
     /**
      * - 특정 사용자의 레시피를 최신순으로 페이징 조회한다.

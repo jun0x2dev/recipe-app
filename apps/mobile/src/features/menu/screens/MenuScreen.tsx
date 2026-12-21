@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../auth/AuthContext';
+import { deleteAccount } from '../../auth/services/userApi';
 import { LoginProvider } from '../../auth/types/auth';
 import { useAppTheme } from '../../../theme/useAppTheme';
 
@@ -57,7 +58,7 @@ function MenuItem({ icon, title, description, onPress, themeText, themeMuted, th
 /**
  * - 메뉴 탭의 메인 화면이다.
  * - 계정 정보, 좋아요한 레시피, 설정 등 부가 기능으로의 진입점을 제공한다.
- * - 로그아웃 버튼도 여기에 배치한다.
+ * - 로그아웃과 계정 삭제 버튼도 여기에 배치한다.
  */
 export function MenuScreen() {
   const theme = useAppTheme();
@@ -69,6 +70,32 @@ export function MenuScreen() {
   const handleSignOut = () => {
     signOut();
     router.replace('/login');
+  };
+
+  const withdraw = async () => {
+    try {
+      await deleteAccount();
+      handleSignOut();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '계정 삭제에 실패했습니다.';
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('계정 삭제', message);
+    }
+  };
+
+  /**
+   * - 되돌릴 수 없으므로 한 번 더 확인한다. 웹은 Alert 버튼을 지원하지 않는다.
+   */
+  const handleDeleteAccount = () => {
+    const message = '작성한 레시피와 좋아요가 모두 삭제되며 되돌릴 수 없습니다.';
+    if (Platform.OS === 'web') {
+      if (window.confirm(message)) withdraw();
+      return;
+    }
+    Alert.alert('계정을 삭제할까요?', message, [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: withdraw },
+    ]);
   };
 
   return (
@@ -132,6 +159,9 @@ export function MenuScreen() {
             <Text style={[styles.menuTitle, { color: theme.danger }]}>로그아웃</Text>
           </View>
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={handleDeleteAccount} style={styles.deleteAccount}>
+          <Text style={[styles.menuDescription, { color: theme.textMuted }]}>계정 삭제</Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -155,6 +185,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '800',
+  },
+  deleteAccount: {
+    alignSelf: 'center',
+    padding: 12,
   },
   accountCard: {
     borderRadius: 14,

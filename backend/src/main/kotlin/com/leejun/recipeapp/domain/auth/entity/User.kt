@@ -15,29 +15,40 @@ import java.time.LocalDateTime
 @Table(name = "users")
 @EntityListeners(AuditingEntityListener::class)
 class User private constructor(
-    @Column(name = "email")
-    val email: String?,
-
-    @Column(name = "password")
-    var password: String?,
-
-    @Column(nullable = false, length = 50)
-    val nickname: String,
-
-    @Column(name = "profile_image_url")
-    val profileImageUrl: String? = null,
+    email: String?,
+    password: String?,
+    nickname: String,
+    profileImageUrl: String? = null,
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     val role: UserRole = UserRole.USER,
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    val status: UserStatus = UserStatus.ACTIVE
+    status: UserStatus = UserStatus.ACTIVE
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long = 0
+
+    @Column(name = "email")
+    var email: String? = email
+        private set
+
+    @Column(name = "password")
+    var password: String? = password
+
+    @Column(nullable = false, length = 50)
+    var nickname: String = nickname
+        private set
+
+    @Column(name = "profile_image_url")
+    var profileImageUrl: String? = profileImageUrl
+        private set
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    var status: UserStatus = status
+        private set
 
     @CreatedDate
     @Column(updatable = false)
@@ -87,10 +98,15 @@ class User private constructor(
     }
 
     /**
-     * - 사용자 삭제 시각을 기록한다.
-     * - 상태 전환 정책은 추후 계정 삭제 API에서 함께 다룬다.
+     * - 탈퇴 처리한다.
+     * - 외래 키를 위해 행은 남기고 개인정보는 지운다.
      */
-    fun delete(deletedAt: LocalDateTime) {
+    fun withdraw(deletedAt: LocalDateTime) {
+        email = null
+        password = null
+        nickname = "탈퇴한 사용자"
+        profileImageUrl = null
+        status = UserStatus.DELETED
         this.deletedAt = deletedAt
     }
 }

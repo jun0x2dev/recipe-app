@@ -73,7 +73,7 @@ class RecipeServiceImplTest {
             )
         )
 
-        every { userRepository.findById(1L) } returns Optional.of(user)
+        every { userRepository.findByIdAndDeletedAtIsNull(1L) } returns user
         every { recipeRepository.save(any<Recipe>()) } answers { firstArg<Recipe>() }
 
         val response = recipeService.createRecipe(1L, request)
@@ -96,7 +96,7 @@ class RecipeServiceImplTest {
      */
     @Test
     fun `create recipe rejects missing user`() {
-        every { userRepository.findById(999L) } returns Optional.empty()
+        every { userRepository.findByIdAndDeletedAtIsNull(999L) } returns null
 
         val exception = assertThrows(CustomException::class.java) {
             recipeService.createRecipe(
@@ -123,7 +123,7 @@ class RecipeServiceImplTest {
         val recipe = Recipe.create(user, "테스트 레시피", null, null, null, RecipeVisibility.PUBLIC)
 
         every { recipeRepository.findByIdAndDeletedAtIsNull(1L) } returns recipe
-        every { userRepository.findById(1L) } returns Optional.of(user)
+        every { userRepository.findByIdAndDeletedAtIsNull(1L) } returns user
         every { recipeLikeRepository.existsByUserIdAndRecipeId(1L, 1L) } returns false
         every { recipeLikeRepository.save(any<RecipeLike>()) } answers { firstArg<RecipeLike>() }
 
@@ -144,7 +144,7 @@ class RecipeServiceImplTest {
         recipe.incrementLikeCount()
 
         every { recipeRepository.findByIdAndDeletedAtIsNull(1L) } returns recipe
-        every { userRepository.findById(1L) } returns Optional.of(user)
+        every { userRepository.findByIdAndDeletedAtIsNull(1L) } returns user
         every { recipeLikeRepository.existsByUserIdAndRecipeId(1L, 1L) } returns true
         justRun { recipeLikeRepository.deleteByUserIdAndRecipeId(1L, 1L) }
 

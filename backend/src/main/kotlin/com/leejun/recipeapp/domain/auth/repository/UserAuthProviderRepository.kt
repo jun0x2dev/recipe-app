@@ -3,6 +3,8 @@ package com.leejun.recipeapp.domain.auth.repository
 import com.leejun.recipeapp.domain.auth.entity.AuthProvider
 import com.leejun.recipeapp.domain.auth.entity.UserAuthProvider
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
+import org.springframework.data.jpa.repository.Query
 import java.util.Optional
 
 /**
@@ -15,4 +17,8 @@ interface UserAuthProviderRepository : JpaRepository<UserAuthProvider, Long> {
         provider: AuthProvider,
         providerUserId: String
     ): Optional<UserAuthProvider>
+
+    @Modifying
+    @Query("DELETE FROM UserAuthProvider e WHERE e.user.id = :userId")
+    fun deleteAllByUserId(userId: Long)
 }

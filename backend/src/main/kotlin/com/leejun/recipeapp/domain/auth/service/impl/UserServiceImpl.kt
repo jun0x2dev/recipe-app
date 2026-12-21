@@ -1,0 +1,47 @@
+package com.leejun.recipeapp.domain.auth.service.impl
+
+import com.leejun.recipeapp.domain.auth.repository.RefreshTokenRepository
+import com.leejun.recipeapp.domain.auth.repository.UserAuthProviderRepository
+import com.leejun.recipeapp.domain.auth.repository.UserRepository
+import com.leejun.recipeapp.domain.auth.service.UserService
+import com.leejun.recipeapp.domain.recipe.repository.RecipeLikeRepository
+import com.leejun.recipeapp.domain.recipe.repository.RecipeRepository
+import com.leejun.recipeapp.global.exception.CustomException
+import com.leejun.recipeapp.global.exception.ErrorCode
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDateTime
+
+@Service
+@Transactional(readOnly = true)
+class UserServiceImpl(
+    private val userRepository: UserRepository,
+    private val userAuthProviderRepository: UserAuthProviderRepository,
+    private val refreshTokenRepository: RefreshTokenRepository,
+    private val recipeRepository: RecipeRepository,
+    private val recipeLikeRepository: RecipeLikeRepository
+) : UserService {
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    /**
+     * - 계정과 사용자가 만든 데이터를 지운다.
+     * - 소셜 연결도 지우므로 같은 소셜 계정으로 다시 로그인하면 새 사용자가 된다.
+     */
+    @Transactional
+    override fun withdraw(userId: Long) {
+        val user = userRepository.findByIdAndDeletedAtIsNull(userId)
+            ?: throw CustomException(ErrorCode.USER_NOT_FOUND)
+
+        recipeRepository.decrementLikeCountOfRecipesLikedBy(userId)
+        recipeLikeRepository.deleteAllRelatedToUser(userId)
+        // 재료와 조리 단계는 연관관계 cascade로 함께 지워진다.
+        recipeRepository.deleteAll(recipeRepository.findAllByUserId(userId))
+        userAuthProviderRepository.deleteAllByUserId(userId)
+        refreshTokenRepository.deleteAllByUserId(userId)
+        user.withdraw(LocalDateTime.now())
+
+        log.info("User withdrawn: {}", userId)
+    }
+}
