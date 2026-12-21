@@ -37,6 +37,8 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-recipe_pass}
       - JWT_SECRET=${JWT_SECRET}
       - SIGNUP_ENABLED=${SIGNUP_ENABLED:-false}
+      - APP_STORE_URL=${APP_STORE_URL:-}
+      - APPLE_APP_ID=${APPLE_APP_ID:-}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:19006,http://localhost:8080}
     depends_on:
       postgres:

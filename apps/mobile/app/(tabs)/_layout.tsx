@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, router, Tabs } from 'expo-router';
+import { useEffect } from 'react';
 
 import { useAuth } from '../../src/features/auth/AuthContext';
+import { takePendingRecipe } from '../../src/features/recipes/services/pendingLink';
 import { useAppTheme } from '../../src/theme/useAppTheme';
 
 /**
@@ -14,6 +16,12 @@ import { useAppTheme } from '../../src/theme/useAppTheme';
 export default function TabsLayout() {
   const theme = useAppTheme();
   const { tokenResponse } = useAuth();
+
+  useEffect(() => {
+    if (!tokenResponse) return;
+    const sharedId = takePendingRecipe();
+    if (sharedId) router.push(`/recipes/${sharedId}`);
+  });
 
   if (!tokenResponse) {
     return <Redirect href="/login" />;

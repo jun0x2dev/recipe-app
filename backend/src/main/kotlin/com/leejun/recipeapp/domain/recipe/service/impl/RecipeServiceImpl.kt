@@ -1,5 +1,6 @@
 package com.leejun.recipeapp.domain.recipe.service.impl
 
+import com.leejun.recipeapp.domain.recipe.dto.SharePreview
 import com.leejun.recipeapp.domain.auth.entity.UserStatus
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
 import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
@@ -33,6 +34,11 @@ class RecipeServiceImpl(
     private val userBlockRepository: UserBlockRepository,
     private val categoryRepository: RecipeCategoryRepository
 ) : RecipeService {
+
+    override fun getSharePreview(recipeId: Long): SharePreview? =
+        recipeRepository.findByIdAndDeletedAtIsNull(recipeId)
+            ?.takeIf { it.visibility == RecipeVisibility.PUBLIC && it.user.status == UserStatus.ACTIVE }
+            ?.let { SharePreview(it.title, it.description) }
 
     @Transactional(readOnly = true)
     override fun getCategories(): List<RecipeCategoryResponse> =

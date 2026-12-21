@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
+import { captureRef } from 'react-native-view-shot';
 
 import {
   recipeDetailDeleteIconSvg,
@@ -23,6 +25,7 @@ import {
 import { confirmAction, notify } from '../../../components/dialog';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
 import { useAuth } from '../../auth/AuthContext';
+import { RecipeShareCard } from '../components/RecipeShareCard';
 import { blockUser, ReportReason, reportRecipe } from '../services/moderationApi';
 import { deleteRecipe, fetchRecipe, toggleLike } from '../services/recipeApi';
 import { Recipe } from '../types/recipe';
@@ -33,6 +36,8 @@ const reportReasons: { reason: ReportReason; label: string }[] = [
   { reason: 'COPYRIGHT', label: '저작권 침해' },
   { reason: 'OTHER', label: '기타' },
 ];
+
+const shareBaseUrl = process.env.EXPO_PUBLIC_SHARE_BASE_URL;
 
 type RecipeDetailScreenProps = {
   recipeId?: string;
@@ -53,6 +58,7 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isActionSheetVisible, setIsActionSheetVisible] = useState(false);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const shareCard = useRef<View>(null);
 
   /**
    * - 상세 화면 진입/복귀 시 최신 레시피를 다시 조회한다.
@@ -99,18 +105,36 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
 
   /**
    * - 네이티브 공유 시트를 연다.
-   * - 딥링크 정책이 확정되기 전까지는 레시피 제목/설명 텍스트 공유만 제공한다.
+   * - 카카오톡, 메시지 등 받는 앱에서 바로 요리할 수 있게 재료와 조리 순서까지 글로 보낸다.
+   * - 공유 도메인이 설정된 공개 레시피는 링크를 함께 보낸다.
    */
   const handleShare = async () => {
     if (!recipe) return;
     setIsActionSheetVisible(false);
     try {
       await Share.share({
-        message: [recipe.title, recipe.description].filter(Boolean).join('\n'),
+        message: [
+          [recipe.title, recipe.description].filter(Boolean).join('\n'),
+          recipe.ingredients.length > 0 && ['재료', ...recipe.ingredients.map((ingredient) => `• ${ingredient}`)].join('\n'),
+          recipe.steps.length > 0 && ['조리방법', ...recipe.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n'),
+          shareBaseUrl && recipe.visibility === 'public' && `${shareBaseUrl}/r/${recipe.id}`,
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
         title: recipe.title,
       });
     } catch {
       Alert.alert('공유 실패', '레시피를 공유할 수 없습니다.');
+    }
+  };
+
+  // 인스타그램 DM처럼 글만으로는 받지 않는 앱을 위해 카드를 이미지로 만들어 보낸다. 앱 대상은 iOS다.
+  const handleShareImage = async () => {
+    setIsActionSheetVisible(false);
+    try {
+      await Share.share({ url: await captureRef(shareCard, { format: 'png' }) });
+    } catch {
+      notify('공유 실패', '이미지를 만들 수 없습니다.');
     }
   };
 
@@ -277,6 +301,11 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         </Pressable>
       </View>
 
+      {/* 화면 밖에 그려 두고 공유할 때만 찍는다. */}
+      <View pointerEvents="none" style={{ left: -10000, position: 'absolute' }}>
+        <RecipeShareCard ref={shareCard} recipe={recipe} />
+      </View>
+
       <ActionSheet
         isOwner={isOwner}
         isVisible={isActionSheetVisible}
@@ -285,6 +314,7 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         onDelete={openDeleteModal}
         onEdit={handleEdit}
         onShare={handleShare}
+        onShareImage={handleShareImage}
         onReport={handleReport}
         onBlock={handleBlock}
       />
@@ -319,7 +349,7 @@ function DetailHeader({
         <Ionicons name="chevron-back" size={26} color={styles.iconColor.color} />
       </Pressable>
       <View style={styles.headerSpacer} />
-      <Pressable accessibilityRole="button" hitSlop={12} style={styles.headerIconButton} onPress={onMorePress}>
+      <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={12} style={styles.headerIconButton} onPress={onMorePress}>
         <Ionicons name="ellipsis-horizontal" size={24} color={styles.iconMutedColor.color} />
       </Pressable>
     </View>
@@ -354,6 +384,7 @@ function ActionSheet({
   onDelete,
   onEdit,
   onShare,
+  onShareImage,
   onReport,
   onBlock,
   styles,
@@ -364,6 +395,7 @@ function ActionSheet({
   onDelete: () => void;
   onEdit: () => void;
   onShare: () => void;
+  onShareImage: () => void;
   onReport: (reason: ReportReason) => void;
   onBlock: () => void;
   styles: ReturnType<typeof createStyles>;
@@ -387,6 +419,9 @@ function ActionSheet({
           ) : (
             <>
               <SheetAction iconSvg={recipeDetailShareIconSvg} label="공유하기" styles={styles} onPress={onShare} />
+              {Platform.OS !== 'web' ? (
+                <SheetAction iconName="image-outline" label="이미지로 공유" styles={styles} onPress={onShareImage} />
+              ) : null}
               {isOwner ? (
                 <>
                   <SheetAction iconSvg={recipeDetailEditIconSvg} label="수정" styles={styles} onPress={onEdit} />

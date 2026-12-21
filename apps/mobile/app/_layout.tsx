@@ -41,6 +41,7 @@ function RootStack() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="r/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="terms" options={{ title: '약관 및 개인정보' }} />
         <Stack.Screen name="recipes/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="recipes/[id]/index" options={{ headerShown: false }} />
