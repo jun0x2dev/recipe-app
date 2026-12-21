@@ -84,4 +84,24 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
         """
     )
     fun findLikedRecipes(userId: Long, pageable: Pageable): Page<Recipe>
+
+    /** - 사용자가 작성했거나 좋아요한 레시피의 카테고리 id다. 메뉴 추천에 쓴다. */
+    @Query(
+        """
+        SELECT DISTINCT r.category.id FROM Recipe r
+        WHERE r.deletedAt IS NULL
+          AND (r.user.id = :userId OR r.id IN (SELECT l.recipe.id FROM RecipeLike l WHERE l.user.id = :userId))
+        """
+    )
+    fun findPreferredCategoryIds(userId: Long): List<Long>
+
+    /** - 사용자가 작성했거나 좋아요한 레시피의 제목이다. 메뉴 추천에 쓴다. */
+    @Query(
+        """
+        SELECT r.title FROM Recipe r
+        WHERE r.deletedAt IS NULL
+          AND (r.user.id = :userId OR r.id IN (SELECT l.recipe.id FROM RecipeLike l WHERE l.user.id = :userId))
+        """
+    )
+    fun findPreferredTitles(userId: Long): List<String>
 }

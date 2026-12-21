@@ -1,3 +1,5 @@
+import { useLocalSearchParams } from 'expo-router';
+
 import { RecipeCreateScreen } from '../../src/features/recipes/screens/RecipeCreateScreen';
 
 /**
@@ -6,5 +8,6 @@ import { RecipeCreateScreen } from '../../src/features/recipes/screens/RecipeCre
  * - modal presentation 설정은 상위 Stack layout에서 관리한다.
  */
 export default function RecipeCreateRoute() {
-  return <RecipeCreateScreen />;
+  const { query } = useLocalSearchParams<{ query?: string }>();
+  return <RecipeCreateScreen initialQuery={query} />;
 }

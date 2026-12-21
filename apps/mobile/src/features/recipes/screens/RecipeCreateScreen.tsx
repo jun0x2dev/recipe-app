@@ -82,19 +82,21 @@ type CreateStep = 'method' | 'auto' | 'manual1' | 'manual2' | 'manual3' | 'revie
  */
 type RecipeCreateScreenProps = {
   recipeId?: string;
+  /** 있으면 요리 이름 입력 화면에서 시작한다. 요청은 사용자가 직접 보낸다. */
+  initialQuery?: string;
 };
 
 const cookingTimeOptions = ['5', '15', '30', '60'];
 
-export function RecipeCreateScreen({ recipeId }: RecipeCreateScreenProps) {
+export function RecipeCreateScreen({ recipeId, initialQuery }: RecipeCreateScreenProps) {
   const isEditMode = !!recipeId;
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { tokenResponse } = useAuth();
   const [draft, setDraft] = useState<RecipeDraft>(initialDraft);
-  const [step, setStep] = useState<CreateStep>(isEditMode ? 'review' : 'method');
-  const [aiDraftMode, setAiDraftMode] = useState<AiDraftMode>('youtube');
-  const [aiDraftInput, setAiDraftInput] = useState('');
+  const [step, setStep] = useState<CreateStep>(isEditMode ? 'review' : initialQuery ? 'auto' : 'method');
+  const [aiDraftMode, setAiDraftMode] = useState<AiDraftMode>(initialQuery ? 'query' : 'youtube');
+  const [aiDraftInput, setAiDraftInput] = useState(initialQuery ?? '');
   const [isLoadingRecipe, setIsLoadingRecipe] = useState(isEditMode);
   const [isExtracting, setIsExtracting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
