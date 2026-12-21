@@ -102,5 +102,8 @@ class JwtProvider(
         throw CustomException(ErrorCode.TOKEN_EXPIRED)
     } catch (e: JwtException) {
         throw CustomException(ErrorCode.INVALID_TOKEN)
+    } catch (e: IllegalArgumentException) {
+        // 토큰 문자열이 비어 있으면 JJWT가 JwtException이 아닌 예외를 던진다.
+        throw CustomException(ErrorCode.INVALID_TOKEN)
     }
 }

@@ -4,6 +4,7 @@ import com.leejun.recipeapp.global.response.ApiError
 import com.leejun.recipeapp.global.response.ApiResponse
 import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -39,6 +40,14 @@ class GlobalExceptionHandler {
         return ResponseEntity.badRequest()
             .body(ApiResponse.fail(ApiError("VALIDATION_ERROR", message)))
     }
+
+    /**
+     * - 읽을 수 없는 요청 본문(잘못된 JSON, 정의되지 않은 enum 값)을 400으로 응답한다.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleUnreadableMessage(e: HttpMessageNotReadableException): ResponseEntity<ApiResponse<Nothing>> =
+        ResponseEntity.badRequest()
+            .body(ApiResponse.fail(ApiError("VALIDATION_ERROR", "입력값이 올바르지 않습니다.")))
 
     /**
      * - 처리되지 않은 모든 예외의 최종 방어선이다.
