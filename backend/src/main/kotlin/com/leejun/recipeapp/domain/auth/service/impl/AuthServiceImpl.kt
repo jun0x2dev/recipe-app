@@ -76,6 +76,7 @@ class AuthServiceImpl(
      * - 소셜 전용 계정처럼 password가 null이면 인증 실패로 처리한다.
      * - 검증 성공 시 사용자 권한을 포함한 JWT를 발급한다.
      */
+    @Transactional
     override fun login(request: LoginRequest): TokenResponse {
         val user = userRepository.findByEmail(request.email)
             .orElseThrow { CustomException(ErrorCode.INVALID_CREDENTIALS) }
