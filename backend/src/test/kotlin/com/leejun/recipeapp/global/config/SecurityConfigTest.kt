@@ -26,6 +26,18 @@ class SecurityConfigTest {
     private lateinit var jwtProvider: JwtProvider
 
     /**
+     * - 토큰이 없거나 잘못되면 401이어야 앱이 재발급을 시도할 수 있다.
+     */
+    @Test
+    fun `protected endpoint returns unauthorized for invalid token`() {
+        mockMvc.get("/api/v1/recipes") {
+            header("Authorization", "Bearer invalid")
+        }.andExpect {
+            status { isUnauthorized() }
+        }
+    }
+
+    /**
      * - USER 권한 토큰은 관리자 API에 접근할 수 없어야 한다.
      * - 기대 응답은 인증은 되었지만 권한이 부족한 403 Forbidden이다.
      */
