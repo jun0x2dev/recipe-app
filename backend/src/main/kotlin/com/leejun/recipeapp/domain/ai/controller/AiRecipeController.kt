@@ -1,8 +1,10 @@
 package com.leejun.recipeapp.domain.ai.controller
 
+import com.leejun.recipeapp.domain.ai.AiRateLimiter
 import com.leejun.recipeapp.domain.ai.client.AiWorkerClient
 import com.leejun.recipeapp.domain.ai.dto.AiExtractRequest
 import com.leejun.recipeapp.domain.ai.dto.AiGenerateRequest
+import com.leejun.recipeapp.domain.ai.dto.AiImageRequest
 import com.leejun.recipeapp.global.response.ApiResponse
 import jakarta.validation.Valid
 import org.springframework.security.core.Authentication
@@ -20,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1/ai/recipes")
 class AiRecipeController(
-    private val aiWorkerClient: AiWorkerClient
+    private val aiWorkerClient: AiWorkerClient,
+    private val rateLimiter: AiRateLimiter
 ) {
 
     /**
@@ -33,6 +36,7 @@ class AiRecipeController(
         authentication: Authentication,
         @Valid @RequestBody request: AiGenerateRequest
     ): ApiResponse<Map<String, Any>> {
+        rateLimiter.acquire(authentication.principal as Long)
         return ApiResponse.ok(aiWorkerClient.generate(request.query))
     }
 
@@ -46,6 +50,20 @@ class AiRecipeController(
         authentication: Authentication,
         @Valid @RequestBody request: AiExtractRequest
     ): ApiResponse<Map<String, Any>> {
+        rateLimiter.acquire(authentication.principal as Long)
         return ApiResponse.ok(aiWorkerClient.extract(request.url))
+    }
+
+    /**
+     * - 레시피를 캡처한 이미지를 AI Worker `/image`로 보내 초안을 만든다.
+     * - 이미지는 저장하지 않는다.
+     */
+    @PostMapping("/image")
+    fun fromImage(
+        authentication: Authentication,
+        @Valid @RequestBody request: AiImageRequest
+    ): ApiResponse<Map<String, Any>> {
+        rateLimiter.acquire(authentication.principal as Long)
+        return ApiResponse.ok(aiWorkerClient.image(request.image))
     }
 }

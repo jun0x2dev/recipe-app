@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -28,7 +29,8 @@ import {
 import { DdongLottie } from '../../../components/DdongLottie';
 import { useAuth } from '../../auth/AuthContext';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
-import { extractRecipeDraftFromYoutube, generateRecipeDraftFromQuery } from '../services/aiRecipeApi';
+import { notify } from '../../../components/dialog';
+import { extractRecipeDraftFromImage, extractRecipeDraftFromYoutube, generateRecipeDraftFromQuery } from '../services/aiRecipeApi';
 import { createRecipe, fetchRecipe, updateRecipe } from '../services/recipeApi';
 import {
   CreateRecipeRequest,
@@ -36,6 +38,9 @@ import {
   RecipeDraftIngredient,
   RecipeDraftStep,
 } from '../types/recipe';
+
+const imageIconSvg =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7684" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M5 18l5-5 4 4 2-2 3 3"/></svg>';
 
 /**
  * - Figma 레시피 작성 플로우에서 사용하는 기본 draft다.
@@ -262,6 +267,37 @@ export function RecipeCreateScreen({ recipeId }: RecipeCreateScreenProps) {
   };
 
   /**
+   * - 캡처 이미지를 골라 자동 작성한다. 결과는 저장 전에 검토 화면에서 확인한다.
+   */
+  const requestImageDraft = async () => {
+    if (!tokenResponse?.accessToken) return;
+
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.7 });
+      const image = picked.assets?.[0]?.base64;
+      if (picked.canceled || !image) return;
+
+      const abortController = new AbortController();
+      aiDraftAbortControllerRef.current = abortController;
+      setIsExtracting(true);
+      const aiDraft = await extractRecipeDraftFromImage(tokenResponse.accessToken, image, abortController.signal);
+
+      if (abortController.signal.aborted) return;
+
+      // 캡처한 남의 글일 수 있어 기본값은 비공개다.
+      setDraft({ ...initialDraft, ...aiDraft, visibility: 'private' });
+      setTitleTouched(false);
+      setStep('review');
+    } catch (error) {
+      if (isAbortError(error)) return;
+      notify('AI 요청 실패', error instanceof Error ? error.message : '이미지를 읽지 못했습니다.');
+    } finally {
+      aiDraftAbortControllerRef.current = null;
+      setIsExtracting(false);
+    }
+  };
+
+  /**
    * - 로딩 화면의 뒤로가기를 취소 동작으로 처리한다.
    * - fetch를 abort하고 사용자가 입력하던 자동 작성 화면으로 되돌린다.
    */
@@ -269,7 +305,8 @@ export function RecipeCreateScreen({ recipeId }: RecipeCreateScreenProps) {
     aiDraftAbortControllerRef.current?.abort();
     aiDraftAbortControllerRef.current = null;
     setIsExtracting(false);
-    setStep('auto');
+    // 이미지 작성은 입력 화면이 없어 방식 선택으로 돌아간다.
+    setStep((current) => (current === 'method' ? 'method' : 'auto'));
   };
 
   /**
@@ -358,6 +395,7 @@ export function RecipeCreateScreen({ recipeId }: RecipeCreateScreenProps) {
           <MethodStep
             styles={styles}
             setAiDraftMode={setAiDraftMode}
+            onPickImage={requestImageDraft}
             setStep={(nextStep) => {
               setDraft(initialDraft);
               setAiDraftInput('');
@@ -556,14 +594,16 @@ export function RecipeCreateScreen({ recipeId }: RecipeCreateScreenProps) {
 
 /**
  * - 작성 방식 선택 화면이다.
- * - Figma의 Rec_000_001_Write 카드 3개를 React Native Pressable로 옮겼다.
+ * - Figma의 Rec_000_001_Write 카드에 캡처 이미지 방식을 더했다.
  */
 function MethodStep({
   setAiDraftMode,
+  onPickImage,
   setStep,
   styles,
 }: {
   setAiDraftMode: (mode: AiDraftMode) => void;
+  onPickImage: () => void;
   setStep: (step: CreateStep) => void;
   styles: ReturnType<typeof createStyles>;
 }) {
@@ -590,6 +630,13 @@ function MethodStep({
             setAiDraftMode('query');
             setStep('auto');
           }}
+        />
+        <MethodCard
+          iconSvg={imageIconSvg}
+          subtitle="레시피 읽어오기"
+          title="캡처 이미지로"
+          styles={styles}
+          onPress={onPickImage}
         />
         <MethodCard
           iconSvg={recipeWriteIconSvg}

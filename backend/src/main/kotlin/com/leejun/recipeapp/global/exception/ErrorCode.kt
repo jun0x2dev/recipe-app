@@ -29,6 +29,9 @@ enum class ErrorCode(
     CANNOT_REPORT_OWN_RECIPE(HttpStatus.BAD_REQUEST, "내 레시피는 신고할 수 없습니다."),
     CANNOT_BLOCK_SELF(HttpStatus.BAD_REQUEST, "자기 자신은 차단할 수 없습니다."),
 
+    SIGNUP_DISABLED(HttpStatus.FORBIDDEN, "이메일 회원가입은 제공하지 않습니다."),
+    AI_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "AI 요청이 너무 많습니다. 잠시 후 다시 시도해주세요."),
+    AI_RECIPE_NOT_FOUND(HttpStatus.UNPROCESSABLE_ENTITY, "레시피 내용을 찾지 못했습니다."),
     AI_WORKER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "AI 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."),
     AI_WORKER_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "AI 처리 시간이 초과되었습니다. 잠시 후 다시 시도해주세요."),
     AI_WORKER_ERROR(HttpStatus.BAD_GATEWAY, "AI 레시피 생성 중 오류가 발생했습니다."),

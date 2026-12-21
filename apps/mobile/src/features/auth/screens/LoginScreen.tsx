@@ -222,6 +222,9 @@ export function LoginScreen() {
             onPress={handleWebPreview}
           />
         ) : null}
+        <Text accessibilityRole="link" style={styles.terms} onPress={() => router.push('/terms')}>
+          로그인하면 <Text style={styles.termsLink}>이용약관 및 개인정보 처리방침</Text>에 동의한 것으로 봅니다.
+        </Text>
         {isLoading ? <ActivityIndicator color="#464646" /> : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
       </View>
@@ -265,6 +268,15 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingBottom: 20,
     paddingHorizontal: 20,
+  },
+  terms: {
+    color: '#8B95A1',
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  termsLink: {
+    textDecorationLine: 'underline',
   },
   message: {
     color: '#E94235',

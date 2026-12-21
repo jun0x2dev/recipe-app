@@ -30,6 +30,12 @@ class GenerateRecipeRequest(BaseModel):
     ollama_url: str = Field(_OLLAMA_GENERATE_URL, description="Ollama generate API URL")
 
 
+class ImageRecipeRequest(BaseModel):
+    """레시피 캡처 이미지 요청."""
+
+    image: str = Field(..., min_length=1, description="Base64-encoded image")
+
+
 class DebugExtractRequest(BaseModel):
     """개발자용 유튜브 쇼츠 레시피 추출 요청."""
 

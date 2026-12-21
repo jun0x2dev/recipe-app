@@ -19,6 +19,7 @@ from recipe_extractor.errors import (
 )
 from recipe_extractor.pipeline import ExtractionOptions, run_extraction
 from recipe_extractor.recipe_generate import generate_recipe_draft_with_ollama
+from recipe_extractor.recipe_image import generate_recipe_draft_from_image
 
 try:
     from fastapi import FastAPI, HTTPException
@@ -27,6 +28,7 @@ try:
         DebugExtractRequest,
         GenerateRecipeRequest,
         HealthResponse,
+        ImageRecipeRequest,
         SimpleExtractRequest,
     )
 except ModuleNotFoundError as error:  # pragma: no cover - dependency 안내용 분기
@@ -113,6 +115,19 @@ def generate_recipe(request: GenerateRecipeRequest) -> dict[str, Any]:
         "query": request.query,
         "recipe": recipe.to_public_dict(),
     }
+
+
+@app.post("/image", tags=["service"])
+def image_recipe(request: ImageRecipeRequest) -> dict[str, Any]:
+    """레시피 캡처 이미지에서 초안을 만든다. 이미지는 저장하지 않는다."""
+
+    try:
+        recipe = generate_recipe_draft_from_image(request.image, "gemma3:4b", _OLLAMA_GENERATE_URL)
+    except AppError as error:
+        detail = {"code": error.code.value, "message": error.message}
+        raise HTTPException(status_code=error.status_code, detail=detail) from error
+
+    return {"recipe": recipe}
 
 
 @app.post("/debug/extract", tags=["debug"])

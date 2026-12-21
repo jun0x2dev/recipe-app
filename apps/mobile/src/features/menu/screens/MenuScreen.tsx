@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { confirmAction, notify } from '../../../components/dialog';
 import { Screen } from '../../../components/Screen';
@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { deleteAccount } from '../../auth/services/userApi';
 import { LoginProvider } from '../../auth/types/auth';
 import { useAppTheme } from '../../../theme/useAppTheme';
+import { CONTACT_EMAIL } from '../../settings/screens/TermsScreen';
 
 /**
  * - 로그인 제공자별 표시 라벨이다.
@@ -136,6 +137,26 @@ export function MenuScreen() {
           title="설정"
           description="화면 모드, 앱 정보"
           onPress={() => router.push('/menu/settings')}
+          themeText={theme.text}
+          themeMuted={theme.textMuted}
+          themeSurface={theme.surfaceMuted}
+        />
+        <MenuItem
+          icon="document-text-outline"
+          title="약관 및 개인정보"
+          description="이용약관, 개인정보 처리방침"
+          onPress={() => router.push('/terms')}
+          themeText={theme.text}
+          themeMuted={theme.textMuted}
+          themeSurface={theme.surfaceMuted}
+        />
+        <MenuItem
+          icon="mail-outline"
+          title="문의하기"
+          description={CONTACT_EMAIL}
+          onPress={() =>
+            Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => notify('문의하기', CONTACT_EMAIL))
+          }
           themeText={theme.text}
           themeMuted={theme.textMuted}
           themeSurface={theme.surfaceMuted}

@@ -7,8 +7,11 @@ import com.leejun.recipeapp.domain.auth.dto.RefreshTokenRequest
 import com.leejun.recipeapp.domain.auth.dto.SignUpRequest
 import com.leejun.recipeapp.domain.auth.dto.TokenResponse
 import com.leejun.recipeapp.domain.auth.service.AuthService
+import com.leejun.recipeapp.global.exception.CustomException
+import com.leejun.recipeapp.global.exception.ErrorCode
 import com.leejun.recipeapp.global.response.ApiResponse
 import jakarta.validation.Valid
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 
@@ -20,7 +23,8 @@ import org.springframework.web.bind.annotation.*
 @RestController
 @RequestMapping("/api/v1/auth")
 class AuthController(
-    private val authService: AuthService
+    private val authService: AuthService,
+    @Value("\${auth.signup-enabled:false}") private val signupEnabled: Boolean
 ) {
 
     /**
@@ -30,8 +34,10 @@ class AuthController(
      */
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
-    fun signUp(@Valid @RequestBody request: SignUpRequest): ApiResponse<TokenResponse> =
-        ApiResponse.ok(authService.signUp(request))
+    fun signUp(@Valid @RequestBody request: SignUpRequest): ApiResponse<TokenResponse> {
+        if (!signupEnabled) throw CustomException(ErrorCode.SIGNUP_DISABLED)
+        return ApiResponse.ok(authService.signUp(request))
+    }
 
     /**
      * - 이메일과 비밀번호를 검증하고 앱 자체 JWT를 발급한다.

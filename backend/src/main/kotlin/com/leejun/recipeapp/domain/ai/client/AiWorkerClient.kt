@@ -21,4 +21,6 @@ interface AiWorkerClient {
      * - 반환값: AI Worker 응답 JSON을 Map으로 역직렬화한 결과
      */
     fun extract(url: String): Map<String, Any>
+
+    fun image(imageBase64: String): Map<String, Any>
 }

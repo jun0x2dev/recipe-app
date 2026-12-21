@@ -1,6 +1,7 @@
 package com.leejun.recipeapp.global.config
 
 import com.leejun.recipeapp.global.security.JwtAuthenticationFilter
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -25,7 +26,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @Configuration
 @EnableWebSecurity
 class SecurityConfig(
-    private val jwtAuthenticationFilter: JwtAuthenticationFilter
+    private val jwtAuthenticationFilter: JwtAuthenticationFilter,
+    @Value("\${cors.allowed-origins}") private val corsAllowedOrigins: List<String>
 ) {
 
     /**
@@ -61,17 +63,13 @@ class SecurityConfig(
 
     /**
      * - 로컬 모바일 웹 개발 서버에서 백엔드 인증 API를 호출할 수 있게 CORS를 허용한다.
-     * - 운영 배포 시에는 실제 앱/웹 도메인만 남기도록 환경별 설정으로 분리한다.
+     * - 허용 출처는 CORS_ALLOWED_ORIGINS 환경변수로 바꾼다. 네이티브 앱에는 CORS가 적용되지 않는다.
      * - Authorization 헤더는 추후 인증된 API 호출 연결을 위해 미리 허용한다.
      */
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration().apply {
-            allowedOrigins = listOf(
-                "http://localhost:8081",
-                "http://localhost:19006",
-                "http://localhost:8080"
-            )
+            allowedOrigins = corsAllowedOrigins
             allowedMethods = listOf(
                 HttpMethod.GET.name(),
                 HttpMethod.POST.name(),

@@ -49,6 +49,23 @@ export async function extractRecipeDraftFromYoutube(
   return toRecipeDraft(body.recipe);
 }
 
+/**
+ * - 레시피를 캡처한 이미지(base64)에서 초안을 만든다.
+ */
+export async function extractRecipeDraftFromImage(
+  accessToken: string,
+  image: string,
+  signal?: AbortSignal,
+): Promise<RecipeDraft> {
+  const body = await apiFetch<AiWorkerExtractResponse>(accessToken, '/api/v1/ai/recipes/image', {
+    method: 'POST',
+    body: JSON.stringify({ image }),
+    signal,
+  });
+
+  return toRecipeDraft(body.recipe);
+}
+
 // ── 내부 헬퍼 ──
 
 /**

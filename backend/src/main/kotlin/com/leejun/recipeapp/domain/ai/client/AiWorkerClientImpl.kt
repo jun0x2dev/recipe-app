@@ -63,6 +63,10 @@ class AiWorkerClientImpl(
         return callAiWorker("/extract", AiExtractBody(url))
     }
 
+    override fun image(imageBase64: String): Map<String, Any> {
+        return callAiWorker("/image", AiImageBody(imageBase64))
+    }
+
     /**
      * - AI Worker 공통 HTTP 호출 로직이다.
      * - 요청 본문은 Jackson이 직렬화할 수 있는 객체를 받는다.
@@ -76,8 +80,12 @@ class AiWorkerClientImpl(
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
-                .onStatus({ status -> status.is4xxClientError || status.is5xxServerError }) { _, _ ->
-                    throw CustomException(ErrorCode.AI_WORKER_ERROR)
+                .onStatus({ status -> status.is4xxClientError || status.is5xxServerError }) { _, response ->
+                    // 422는 AI Worker가 레시피를 찾지 못했다는 응답이다.
+                    throw CustomException(
+                        if (response.statusCode.value() == 422) ErrorCode.AI_RECIPE_NOT_FOUND
+                        else ErrorCode.AI_WORKER_ERROR
+                    )
                 }
                 .body(mapType)
                 ?: throw CustomException(ErrorCode.AI_WORKER_ERROR)
@@ -107,3 +115,5 @@ private data class AiGenerateBody(val query: String)
  * - Jackson이 `{ "url": "..." }` 형태로 직렬화한다.
  */
 private data class AiExtractBody(val url: String)
+
+private data class AiImageBody(val image: String)
