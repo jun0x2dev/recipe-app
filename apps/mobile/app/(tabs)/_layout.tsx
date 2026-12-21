@@ -65,6 +65,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="recommend"
         options={{
+          headerShown: false,
           title: '오메추',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="restaurant-outline" color={color} size={size} />
