@@ -1,5 +1,6 @@
 package com.leejun.recipeapp.domain.auth.service.impl
 
+import com.leejun.recipeapp.domain.auth.dto.MeResponse
 import com.leejun.recipeapp.domain.auth.repository.RefreshTokenRepository
 import com.leejun.recipeapp.domain.auth.repository.UserAuthProviderRepository
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
@@ -30,6 +31,13 @@ class UserServiceImpl(
 ) : UserService {
 
     private val log = LoggerFactory.getLogger(javaClass)
+
+    @Transactional
+    override fun touch(userId: Long) = userRepository.touch(userId, LocalDateTime.now())
+
+    override fun getMe(userId: Long): MeResponse =
+        userRepository.findByIdAndDeletedAtIsNull(userId)?.let { MeResponse.from(it) }
+            ?: throw CustomException(ErrorCode.USER_NOT_FOUND)
 
     /**
      * - 계정과 사용자가 만든 데이터를 지운다.

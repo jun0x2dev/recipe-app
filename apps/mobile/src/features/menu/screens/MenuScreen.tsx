@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { confirmAction, notify } from '../../../components/dialog';
 import { Screen } from '../../../components/Screen';
+import { fetchIsAdmin } from '../../admin/services/adminApi';
 import { useAuth } from '../../auth/AuthContext';
 import { deleteAccount } from '../../auth/services/userApi';
 import { LoginProvider } from '../../auth/types/auth';
@@ -65,6 +67,11 @@ function MenuItem({ icon, title, description, onPress, themeText, themeMuted, th
 export function MenuScreen() {
   const theme = useAppTheme();
   const { signOut, loginProvider, email } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    fetchIsAdmin().then(setIsAdmin).catch(() => setIsAdmin(false));
+  }, []);
 
   /**
    * - 현재 로그인 상태를 비우고 로그인 화면으로 이동한다.
@@ -141,6 +148,17 @@ export function MenuScreen() {
           themeMuted={theme.textMuted}
           themeSurface={theme.surfaceMuted}
         />
+        {isAdmin ? (
+          <MenuItem
+            icon="shield-checkmark-outline"
+            title="관리자"
+            description="접속 통계, 신고 처리"
+            onPress={() => router.push('/menu/admin')}
+            themeText={theme.text}
+            themeMuted={theme.textMuted}
+            themeSurface={theme.surfaceMuted}
+          />
+        ) : null}
         <MenuItem
           icon="document-text-outline"
           title="약관 및 개인정보"

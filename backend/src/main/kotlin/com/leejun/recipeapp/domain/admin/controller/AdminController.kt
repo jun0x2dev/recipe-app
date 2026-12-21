@@ -1,9 +1,10 @@
 package com.leejun.recipeapp.domain.admin.controller
 
+import com.leejun.recipeapp.domain.admin.dto.StatsResponse
+import com.leejun.recipeapp.domain.admin.dto.SuspendedUserResponse
+import com.leejun.recipeapp.domain.admin.service.AdminService
 import com.leejun.recipeapp.global.response.ApiResponse
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 
 /**
  * - 관리자 전용 API의 진입점을 담당한다.
@@ -12,7 +13,26 @@ import org.springframework.web.bind.annotation.RestController
  */
 @RestController
 @RequestMapping("/api/v1/admin")
-class AdminController {
+class AdminController(private val adminService: AdminService) {
+
+    @GetMapping("/stats")
+    fun stats(@RequestParam(defaultValue = "7") days: Int): ApiResponse<StatsResponse> =
+        ApiResponse.ok(adminService.getStats(days))
+
+    @GetMapping("/users/suspended")
+    fun suspendedUsers(): ApiResponse<List<SuspendedUserResponse>> = ApiResponse.ok(adminService.getSuspendedUsers())
+
+    @PostMapping("/users/{id}/suspend")
+    fun suspend(@PathVariable id: Long): ApiResponse<Unit> {
+        adminService.suspend(id)
+        return ApiResponse.ok(Unit)
+    }
+
+    @DeleteMapping("/users/{id}/suspend")
+    fun unsuspend(@PathVariable id: Long): ApiResponse<Unit> {
+        adminService.unsuspend(id)
+        return ApiResponse.ok(Unit)
+    }
 
     /**
      * - 관리자 권한을 가진 토큰으로만 호출 가능한 상태 확인 API다.

@@ -1,5 +1,7 @@
 package com.leejun.recipeapp.domain.menu.service.impl
 
+import com.leejun.recipeapp.domain.menu.entity.Menu
+import com.leejun.recipeapp.domain.menu.dto.CreateMenuRequest
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
 import com.leejun.recipeapp.domain.menu.MenuPicker
 import com.leejun.recipeapp.domain.menu.dto.MenuResponse
@@ -29,6 +31,18 @@ class MenuServiceImpl(
     private val recipeRepository: RecipeRepository,
     private val categoryClassifier: RecipeCategoryClassifier
 ) : MenuService {
+
+    @Transactional
+    override fun create(request: CreateMenuRequest) {
+        val name = request.name.trim()
+        if (menuRepository.existsByName(name)) throw CustomException(ErrorCode.MENU_ALREADY_EXISTS)
+        menuRepository.save(
+            Menu.create(
+                name, request.cuisine!!, request.mainWay!!,
+                request.breakfast, request.lunch, request.dinner, request.night
+            )
+        )
+    }
 
     override fun recommend(userId: Long, cuisine: Cuisine?, exclude: List<Long>): MenuResponse {
         // ponytail: 메뉴가 수십~수백 개라 전부 읽어 메모리에서 고른다. 수천 개가 되면 쿼리에서 거른다.

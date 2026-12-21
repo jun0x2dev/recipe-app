@@ -1,5 +1,9 @@
 package com.leejun.recipeapp.domain.auth.repository
 
+import java.time.LocalDateTime
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.jpa.repository.Modifying
+import com.leejun.recipeapp.domain.auth.entity.UserStatus
 import com.leejun.recipeapp.domain.auth.entity.User
 import org.springframework.data.jpa.repository.JpaRepository
 import java.util.Optional
@@ -14,4 +18,18 @@ interface UserRepository : JpaRepository<User, Long> {
     fun existsByEmail(email: String): Boolean
 
     fun findByIdAndDeletedAtIsNull(id: Long): User?
+
+    @Modifying
+    @Query("UPDATE User u SET u.lastActiveAt = :now WHERE u.id = :userId AND u.deletedAt IS NULL")
+    fun touch(userId: Long, now: LocalDateTime)
+
+    fun countByDeletedAtIsNull(): Long
+
+    fun countByLastActiveAtAfter(after: LocalDateTime): Long
+
+    fun countByLastActiveAtIsNotNull(): Long
+
+    fun countByDeletedAtIsNullAndCreatedAtAfter(after: LocalDateTime): Long
+
+    fun findAllByStatus(status: UserStatus): List<User>
 }

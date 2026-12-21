@@ -19,6 +19,8 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
      */
     fun findByIdAndDeletedAtIsNull(id: Long): Recipe?
 
+    fun countByDeletedAtIsNull(): Long
+
     /**
      * - 논리 삭제된 것을 포함해 사용자의 모든 레시피를 조회한다. 탈퇴 처리에 사용한다.
      */
@@ -62,6 +64,7 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
         SELECT r FROM Recipe r
         WHERE r.visibility = :visibility
           AND r.deletedAt IS NULL
+          AND r.user.status = com.leejun.recipeapp.domain.auth.entity.UserStatus.ACTIVE
           AND r.user.id NOT IN (SELECT b.blocked.id FROM UserBlock b WHERE b.blocker.id = :userId)
           AND (:keyword IS NULL OR LOWER(r.title) LIKE :keyword)
         ORDER BY r.createdAt DESC
@@ -80,6 +83,7 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
         WHERE rl.user.id = :userId
           AND r.deletedAt IS NULL
           AND (r.visibility = com.leejun.recipeapp.domain.recipe.entity.RecipeVisibility.PUBLIC OR r.user.id = :userId)
+          AND r.user.status = com.leejun.recipeapp.domain.auth.entity.UserStatus.ACTIVE
           AND r.user.id NOT IN (SELECT b.blocked.id FROM UserBlock b WHERE b.blocker.id = :userId)
         ORDER BY rl.createdAt DESC
         """

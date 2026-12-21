@@ -62,6 +62,10 @@ class User private constructor(
     var deletedAt: LocalDateTime? = null
         private set
 
+    /** - 마지막으로 API를 호출한 시각이다. 접속 통계에만 쓴다. */
+    var lastActiveAt: LocalDateTime? = null
+        private set
+
     companion object {
         /**
          * - 이메일/비밀번호 회원가입 사용자를 생성한다.
@@ -101,12 +105,21 @@ class User private constructor(
      * - 탈퇴 처리한다.
      * - 외래 키를 위해 행은 남기고 개인정보는 지운다.
      */
+    fun suspend() {
+        status = UserStatus.SUSPENDED
+    }
+
+    fun unsuspend() {
+        status = UserStatus.ACTIVE
+    }
+
     fun withdraw(deletedAt: LocalDateTime) {
         email = null
         password = null
         nickname = "탈퇴한 사용자"
         profileImageUrl = null
         status = UserStatus.DELETED
+        lastActiveAt = null
         this.deletedAt = deletedAt
     }
 }

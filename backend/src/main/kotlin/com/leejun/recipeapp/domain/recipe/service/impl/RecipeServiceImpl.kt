@@ -1,5 +1,6 @@
 package com.leejun.recipeapp.domain.recipe.service.impl
 
+import com.leejun.recipeapp.domain.auth.entity.UserStatus
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
 import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
 import com.leejun.recipeapp.domain.recipe.dto.*
@@ -186,7 +187,8 @@ class RecipeServiceImpl(
     private fun findUnblockedRecipeOrThrow(userId: Long, recipeId: Long): Recipe {
         val recipe = findActiveRecipeOrThrow(recipeId)
 
-        if (userBlockRepository.existsByBlockerIdAndBlockedId(userId, recipe.user.id)) {
+        val hidden = recipe.user.id != userId && recipe.user.status != UserStatus.ACTIVE
+        if (hidden || userBlockRepository.existsByBlockerIdAndBlockedId(userId, recipe.user.id)) {
             throw CustomException(ErrorCode.RECIPE_NOT_FOUND)
         }
 

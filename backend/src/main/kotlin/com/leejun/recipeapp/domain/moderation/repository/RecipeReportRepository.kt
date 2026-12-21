@@ -16,7 +16,7 @@ interface RecipeReportRepository : JpaRepository<RecipeReport, Long> {
      */
     @Query(
         value = """
-            SELECT p FROM RecipeReport p JOIN FETCH p.recipe r
+            SELECT p FROM RecipeReport p JOIN FETCH p.recipe r JOIN FETCH r.user
             WHERE r.deletedAt IS NULL
             ORDER BY p.createdAt ASC
         """,

@@ -24,6 +24,12 @@ class AdminModerationController(
     ): ApiResponse<Page<ReportResponse>> =
         ApiResponse.ok(moderationService.getPendingReports(PageRequest.of(page, size)))
 
+    @DeleteMapping("/reports/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun dismiss(@PathVariable id: Long) {
+        moderationService.dismissReport(id)
+    }
+
     @DeleteMapping("/recipes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun takeDown(@PathVariable id: Long) {

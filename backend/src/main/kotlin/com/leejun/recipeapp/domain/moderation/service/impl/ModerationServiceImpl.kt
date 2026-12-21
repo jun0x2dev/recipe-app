@@ -78,6 +78,12 @@ class ModerationServiceImpl(
         log.info("Recipe taken down by admin: recipeId={}", recipeId)
     }
 
+    @Transactional
+    override fun dismissReport(reportId: Long) {
+        reportRepository.deleteById(reportId)
+        log.info("Report dismissed by admin: reportId={}", reportId)
+    }
+
     private fun findUser(userId: Long) =
         userRepository.findByIdAndDeletedAtIsNull(userId)
             ?: throw CustomException(ErrorCode.USER_NOT_FOUND)

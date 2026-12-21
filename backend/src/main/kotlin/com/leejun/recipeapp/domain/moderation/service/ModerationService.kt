@@ -22,4 +22,7 @@ interface ModerationService {
     fun getPendingReports(pageable: Pageable): Page<ReportResponse>
 
     fun takeDownRecipe(recipeId: Long)
+
+    /** - 문제가 없는 신고를 목록에서 지운다. */
+    fun dismissReport(reportId: Long)
 }

@@ -88,6 +88,7 @@ class AuthServiceImpl(
             throw CustomException(ErrorCode.INVALID_CREDENTIALS)
         }
 
+        requireActive(user)
         log.info("User logged in: {}", user.email)
         return issueTokens(user)
     }
@@ -181,6 +182,7 @@ class AuthServiceImpl(
             throw CustomException(ErrorCode.INVALID_REFRESH_TOKEN)
         }
 
+        requireActive(storedToken.user)
         storedToken.revoke(LocalDateTime.now())
         return issueTokens(storedToken.user)
     }
@@ -202,6 +204,10 @@ class AuthServiceImpl(
      * - 원문 refresh token을 해시한 뒤 활성 저장 레코드를 조회한다.
      * - 원문 토큰은 DB에 저장하지 않는다.
      */
+    private fun requireActive(user: User) {
+        if (user.status != UserStatus.ACTIVE) throw CustomException(ErrorCode.USER_NOT_ACTIVE)
+    }
+
     private fun findActiveRefreshToken(refreshToken: String): RefreshToken {
         val tokenHash = refreshTokenHasher.hash(refreshToken)
         return refreshTokenRepository.findByTokenHashAndRevokedAtIsNull(tokenHash)
