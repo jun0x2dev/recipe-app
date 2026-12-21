@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
+import { endSession, onSessionExpired, restoreSession, saveSession } from './services/session';
 import { AuthState, LoginProvider, TokenResponse } from './types/auth';
 
 /**
@@ -11,8 +13,7 @@ const LAST_PROVIDER_KEY = 'lastLoginProvider';
 
 /**
  * - 앱 전체에서 인증 상태를 공유하기 위한 Context 값이다.
- * - MVP에서는 토큰을 메모리에만 보관한다.
- * - 추후 expo-secure-store 도입 시 이 계층에서 영속 저장을 담당한다.
+ * - tokenResponse는 로그인 여부 판단용이며 로그인·로그아웃 때만 바뀐다. 최신 토큰은 session이 관리한다.
  */
 type AuthContextValue = AuthState & {
   userId: string | null;
@@ -59,12 +60,30 @@ function extractEmailFromToken(accessToken: string): string | null {
 /**
  * - 인증 상태 Provider다.
  * - 로그인 성공 시 백엔드에서 받은 토큰 쌍과 로그인 방법을 저장한다.
- * - 로그아웃은 우선 클라이언트 상태만 비우고 서버 logout API는 다음 단계에서 연결한다.
+ * - 앱을 다시 켜면 저장된 세션을 복원하고, 로그아웃은 서버의 refresh token까지 폐기한다.
  */
 export function AuthProvider({ children }: PropsWithChildren) {
   const [tokenResponse, setTokenResponse] = useState<TokenResponse | null>(null);
   const [loginProvider, setLoginProvider] = useState<LoginProvider | null>(null);
   const [lastLoginProvider, setLastLoginProvider] = useState<LoginProvider | null>(null);
+
+  const [isRestoring, setIsRestoring] = useState(true);
+
+  useEffect(() => {
+    restoreSession().then((session) => {
+      if (session) {
+        setTokenResponse(session.tokens);
+        setLoginProvider(session.provider);
+      }
+      setIsRestoring(false);
+    });
+
+    return onSessionExpired(() => {
+      setTokenResponse(null);
+      setLoginProvider(null);
+      router.replace('/login');
+    });
+  }, []);
 
   /**
    * - 앱 시작 시 SecureStore에서 마지막 로그인 제공자를 복원한다.
@@ -89,15 +108,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setTokenResponse(tokens);
         setLoginProvider(provider);
         setLastLoginProvider(provider);
+        saveSession({ tokens, provider });
         SecureStore.setItemAsync(LAST_PROVIDER_KEY, provider);
       },
       signOut: () => {
+        endSession();
         setTokenResponse(null);
         setLoginProvider(null);
       },
     }),
     [tokenResponse, loginProvider, lastLoginProvider],
   );
+
+  // 복원 전에 화면을 그리면 로그인 화면으로 튕기므로 잠깐 비워 둔다.
+  if (isRestoring) return null;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

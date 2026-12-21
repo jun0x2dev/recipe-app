@@ -1,4 +1,5 @@
 import { authConfig } from '../../auth/services/authConfig';
+import { authFetch } from '../../auth/services/session';
 import { ApiResponse } from '../../auth/types/auth';
 import { CreateRecipeRequest, PageResponse, Recipe, RecipeCategory, UpdateRecipeRequest } from '../types/recipe';
 
@@ -119,7 +120,7 @@ export async function toggleLike(
  * - 레시피를 삭제한다.
  */
 export async function deleteRecipe(accessToken: string, recipeId: string): Promise<void> {
-  const response = await fetch(`${authConfig.apiBaseUrl}/api/v1/recipes/${recipeId}`, {
+  const response = await authFetch(`${authConfig.apiBaseUrl}/api/v1/recipes/${recipeId}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -149,7 +150,7 @@ async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T | null> {
-  const response = await fetch(`${authConfig.apiBaseUrl}${path}`, {
+  const response = await authFetch(`${authConfig.apiBaseUrl}${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${accessToken}`,

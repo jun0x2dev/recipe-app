@@ -21,7 +21,7 @@ export type ApiError = {
 /**
  * - 앱 자체 인증 토큰 응답이다.
  * - accessToken은 API 호출 인증에 사용한다.
- * - refreshToken은 추후 안전 저장소 도입 후 갱신 흐름에 연결한다.
+ * - refreshToken은 안전 저장소에 보관하고 재발급과 로그아웃에 쓴다.
  */
 export type TokenResponse = {
   accessToken: string;
@@ -37,7 +37,6 @@ export type LoginProvider = 'naver' | 'google' | 'email';
 
 /**
  * - AuthContext가 보관하는 최소 인증 상태다.
- * - MVP 단계에서는 메모리에만 저장하고 앱 재시작 시 다시 로그인하도록 둔다.
  * - loginProvider는 어떤 소셜 계정으로 로그인했는지 기록한다.
  */
 export type AuthState = {
