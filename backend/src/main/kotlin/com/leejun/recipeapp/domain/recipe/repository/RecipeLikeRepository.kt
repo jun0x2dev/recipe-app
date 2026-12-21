@@ -17,6 +17,12 @@ interface RecipeLikeRepository : JpaRepository<RecipeLike, Long> {
     fun existsByUserIdAndRecipeId(userId: Long, recipeId: Long): Boolean
 
     /**
+     * - 주어진 레시피 중 사용자가 좋아요한 것의 id를 한 번에 조회한다. 목록 조회에 쓴다.
+     */
+    @Query("SELECT l.recipe.id FROM RecipeLike l WHERE l.user.id = :userId AND l.recipe.id IN :recipeIds")
+    fun findLikedRecipeIds(userId: Long, recipeIds: Collection<Long>): List<Long>
+
+    /**
      * - 특정 사용자의 특정 레시피 좋아요를 삭제한다.
      * - 토글 해제 시 사용한다.
      */

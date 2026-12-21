@@ -5,6 +5,7 @@ import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
 import com.leejun.recipeapp.domain.recipe.dto.*
 import com.leejun.recipeapp.domain.recipe.entity.Recipe
 import com.leejun.recipeapp.domain.recipe.entity.RecipeLike
+import com.leejun.recipeapp.domain.recipe.repository.RecipeCategoryRepository
 import com.leejun.recipeapp.domain.recipe.entity.RecipeVisibility
 import com.leejun.recipeapp.domain.recipe.repository.RecipeLikeRepository
 import com.leejun.recipeapp.domain.recipe.repository.RecipeRepository
@@ -28,8 +29,13 @@ class RecipeServiceImpl(
     private val recipeLikeRepository: RecipeLikeRepository,
     private val userRepository: UserRepository,
     private val categoryClassifier: RecipeCategoryClassifier,
-    private val userBlockRepository: UserBlockRepository
+    private val userBlockRepository: UserBlockRepository,
+    private val categoryRepository: RecipeCategoryRepository
 ) : RecipeService {
+
+    @Transactional(readOnly = true)
+    override fun getCategories(): List<RecipeCategoryResponse> =
+        categoryRepository.findAllByOrderBySortOrderAsc().map { RecipeCategoryResponse.from(it) }
 
     @Transactional
     override fun createRecipe(userId: Long, request: CreateRecipeRequest): RecipeResponse {
@@ -90,21 +96,14 @@ class RecipeServiceImpl(
     @Transactional(readOnly = true)
     override fun getMyRecipes(userId: Long, keyword: String?, pageable: Pageable): Page<RecipeListResponse> {
         val likeKeyword = keyword?.takeIf { it.isNotBlank() }?.let { "%${it.lowercase()}%" }
-        return recipeRepository.findMyRecipes(userId, likeKeyword, pageable)
-            .map { recipe ->
-                val liked = recipeLikeRepository.existsByUserIdAndRecipeId(userId, recipe.id)
-                RecipeListResponse.from(recipe, liked)
-            }
+        return toListResponses(userId, recipeRepository.findMyRecipes(userId, likeKeyword, pageable))
     }
 
     @Transactional(readOnly = true)
     override fun getPublicRecipes(userId: Long, keyword: String?, pageable: Pageable): Page<RecipeListResponse> {
         val likeKeyword = keyword?.takeIf { it.isNotBlank() }?.let { "%${it.lowercase()}%" }
-        return recipeRepository.findByVisibility(userId, RecipeVisibility.PUBLIC, likeKeyword, pageable)
-            .map { recipe ->
-                val liked = recipeLikeRepository.existsByUserIdAndRecipeId(userId, recipe.id)
-                RecipeListResponse.from(recipe, liked)
-            }
+        val recipes = recipeRepository.findByVisibility(userId, RecipeVisibility.PUBLIC, likeKeyword, pageable)
+        return toListResponses(userId, recipes)
     }
 
     @Transactional
@@ -175,6 +174,12 @@ class RecipeServiceImpl(
     private fun findActiveRecipeOrThrow(recipeId: Long): Recipe {
         return recipeRepository.findByIdAndDeletedAtIsNull(recipeId)
             ?: throw CustomException(ErrorCode.RECIPE_NOT_FOUND)
+    }
+
+    /** - 좋아요 여부는 페이지 전체를 한 번에 조회한다. */
+    private fun toListResponses(userId: Long, recipes: Page<Recipe>): Page<RecipeListResponse> {
+        val likedIds = recipeLikeRepository.findLikedRecipeIds(userId, recipes.content.map { it.id }).toSet()
+        return recipes.map { RecipeListResponse.from(it, it.id in likedIds) }
     }
 
     /** - 차단한 사용자의 레시피는 없는 것으로 취급한다. */

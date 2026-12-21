@@ -1,5 +1,6 @@
 package com.leejun.recipeapp.domain.recipe.service
 
+
 import com.leejun.recipeapp.domain.recipe.dto.*
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -9,6 +10,12 @@ import org.springframework.data.domain.Pageable
  * - 컨트롤러는 이 인터페이스에 의존해 저장 정책과 영속성 구현을 분리한다.
  */
 interface RecipeService {
+
+
+    /**
+     * - 카테고리 목록을 정렬 순서대로 반환한다.
+     */
+    fun getCategories(): List<RecipeCategoryResponse>
 
     /**
      * - 인증된 사용자의 수동 작성 레시피를 생성한다.

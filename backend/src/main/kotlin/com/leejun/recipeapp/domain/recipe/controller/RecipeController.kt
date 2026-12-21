@@ -1,7 +1,6 @@
 package com.leejun.recipeapp.domain.recipe.controller
 
 import com.leejun.recipeapp.domain.recipe.dto.*
-import com.leejun.recipeapp.domain.recipe.repository.RecipeCategoryRepository
 import com.leejun.recipeapp.domain.recipe.service.RecipeService
 import com.leejun.recipeapp.global.response.ApiResponse
 import jakarta.validation.Valid
@@ -18,8 +17,7 @@ import org.springframework.web.bind.annotation.*
 @RestController
 @RequestMapping("/api/v1/recipes")
 class RecipeController(
-    private val recipeService: RecipeService,
-    private val categoryRepository: RecipeCategoryRepository
+    private val recipeService: RecipeService
 ) {
 
     /**
@@ -27,11 +25,8 @@ class RecipeController(
      * - 모바일 앱에서 카테고리 필터링/표시에 사용한다.
      */
     @GetMapping("/categories")
-    fun getCategories(): ApiResponse<List<RecipeCategoryResponse>> {
-        val categories = categoryRepository.findAllByOrderBySortOrderAsc()
-            .map { RecipeCategoryResponse.from(it) }
-        return ApiResponse.ok(categories)
-    }
+    fun getCategories(): ApiResponse<List<RecipeCategoryResponse>> =
+        ApiResponse.ok(recipeService.getCategories())
 
 
     /**

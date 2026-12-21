@@ -79,6 +79,7 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
         JOIN RecipeLike rl ON rl.recipe = r
         WHERE rl.user.id = :userId
           AND r.deletedAt IS NULL
+          AND (r.visibility = com.leejun.recipeapp.domain.recipe.entity.RecipeVisibility.PUBLIC OR r.user.id = :userId)
           AND r.user.id NOT IN (SELECT b.blocked.id FROM UserBlock b WHERE b.blocker.id = :userId)
         ORDER BY rl.createdAt DESC
         """

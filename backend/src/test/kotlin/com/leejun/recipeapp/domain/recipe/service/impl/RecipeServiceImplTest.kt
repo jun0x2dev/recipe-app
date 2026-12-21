@@ -53,7 +53,8 @@ class RecipeServiceImplTest {
             recipeLikeRepository,
             userRepository,
             categoryClassifier,
-            mockk<UserBlockRepository> { every { existsByBlockerIdAndBlockedId(any(), any()) } returns false }
+            mockk<UserBlockRepository> { every { existsByBlockerIdAndBlockedId(any(), any()) } returns false },
+            mockk()
         )
     }
 
