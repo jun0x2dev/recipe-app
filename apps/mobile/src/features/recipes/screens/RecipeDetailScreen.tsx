@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,10 +20,19 @@ import {
   recipeDetailEditIconSvg,
   recipeDetailShareIconSvg,
 } from '../../../assets/recipe-detail';
+import { confirmAction, notify } from '../../../components/dialog';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
 import { useAuth } from '../../auth/AuthContext';
+import { blockUser, ReportReason, reportRecipe } from '../services/moderationApi';
 import { deleteRecipe, fetchRecipe, toggleLike } from '../services/recipeApi';
 import { Recipe } from '../types/recipe';
+
+const reportReasons: { reason: ReportReason; label: string }[] = [
+  { reason: 'SPAM', label: '광고·스팸' },
+  { reason: 'INAPPROPRIATE', label: '부적절한 내용' },
+  { reason: 'COPYRIGHT', label: '저작권 침해' },
+  { reason: 'OTHER', label: '기타' },
+];
 
 type RecipeDetailScreenProps = {
   recipeId?: string;
@@ -143,6 +152,30 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
     }
   };
 
+  const handleReport = async (reason: ReportReason) => {
+    if (!recipeId) return;
+    setIsActionSheetVisible(false);
+    try {
+      await reportRecipe(recipeId, reason);
+      notify('신고 접수', '신고가 접수되었습니다. 검토 후 조치하겠습니다.');
+    } catch (error) {
+      notify('신고 실패', error instanceof Error ? error.message : '신고하지 못했습니다.');
+    }
+  };
+
+  const handleBlock = () => {
+    if (!recipe) return;
+    setIsActionSheetVisible(false);
+    confirmAction('이 사용자를 차단할까요?', '이 사용자의 레시피가 더 이상 보이지 않습니다.', '차단', async () => {
+      try {
+        await blockUser(recipe.userId);
+        router.back();
+      } catch (error) {
+        notify('차단 실패', error instanceof Error ? error.message : '차단하지 못했습니다.');
+      }
+    });
+  };
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -252,6 +285,8 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         onDelete={openDeleteModal}
         onEdit={handleEdit}
         onShare={handleShare}
+        onReport={handleReport}
+        onBlock={handleBlock}
       />
 
       <DeleteConfirmModal
@@ -310,7 +345,7 @@ function VisibilityPill({
 
 /**
  * - 더보기 버튼에서 표시하는 하단 액션 시트다.
- * - 본인 레시피가 아니면 공유만 노출해 수정/삭제 권한 혼동을 막는다.
+ * - 본인 레시피면 수정/삭제를, 남의 레시피면 신고/차단을 노출한다.
  */
 function ActionSheet({
   isOwner,
@@ -319,6 +354,8 @@ function ActionSheet({
   onDelete,
   onEdit,
   onShare,
+  onReport,
+  onBlock,
   styles,
 }: {
   isOwner: boolean;
@@ -327,20 +364,42 @@ function ActionSheet({
   onDelete: () => void;
   onEdit: () => void;
   onShare: () => void;
+  onReport: (reason: ReportReason) => void;
+  onBlock: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const [isChoosingReason, setIsChoosingReason] = useState(false);
+
+  // 시트를 다시 열면 첫 화면부터 보여준다.
+  useEffect(() => {
+    if (!isVisible) setIsChoosingReason(false);
+  }, [isVisible]);
+
   return (
     <Modal animationType="fade" transparent visible={isVisible} onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.actionSheet} onPress={(event) => event.stopPropagation()}>
           <View style={styles.sheetHandle} />
-          <SheetAction iconSvg={recipeDetailShareIconSvg} label="공유하기" styles={styles} onPress={onShare} />
-          {isOwner ? (
+          {isChoosingReason ? (
+            reportReasons.map(({ reason, label }) => (
+              <SheetAction key={reason} label={label} styles={styles} onPress={() => onReport(reason)} />
+            ))
+          ) : (
             <>
-              <SheetAction iconSvg={recipeDetailEditIconSvg} label="수정" styles={styles} onPress={onEdit} />
-              <SheetAction iconSvg={recipeDetailDeleteIconSvg} label="삭제" styles={styles} onPress={onDelete} />
+              <SheetAction iconSvg={recipeDetailShareIconSvg} label="공유하기" styles={styles} onPress={onShare} />
+              {isOwner ? (
+                <>
+                  <SheetAction iconSvg={recipeDetailEditIconSvg} label="수정" styles={styles} onPress={onEdit} />
+                  <SheetAction iconSvg={recipeDetailDeleteIconSvg} label="삭제" styles={styles} onPress={onDelete} />
+                </>
+              ) : (
+                <>
+                  <SheetAction iconName="flag-outline" label="신고하기" styles={styles} onPress={() => setIsChoosingReason(true)} />
+                  <SheetAction iconName="ban-outline" label="이 사용자 차단" styles={styles} onPress={onBlock} />
+                </>
+              )}
             </>
-          ) : null}
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -352,11 +411,13 @@ function ActionSheet({
  */
 function SheetAction({
   iconSvg,
+  iconName,
   label,
   onPress,
   styles,
 }: {
-  iconSvg: string;
+  iconSvg?: string;
+  iconName?: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
   styles: ReturnType<typeof createStyles>;
@@ -367,7 +428,8 @@ function SheetAction({
       style={({ pressed }) => [styles.sheetAction, { opacity: pressed ? 0.72 : 1 }]}
       onPress={onPress}
     >
-      <SvgXml xml={iconSvg} width={24} height={24} />
+      {iconSvg ? <SvgXml xml={iconSvg} width={24} height={24} /> : null}
+      {iconName ? <Ionicons name={iconName} size={24} color={styles.sheetActionText.color} /> : null}
       <Text style={styles.sheetActionText}>{label}</Text>
     </Pressable>
   );

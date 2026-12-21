@@ -62,11 +62,12 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
         SELECT r FROM Recipe r
         WHERE r.visibility = :visibility
           AND r.deletedAt IS NULL
+          AND r.user.id NOT IN (SELECT b.blocked.id FROM UserBlock b WHERE b.blocker.id = :userId)
           AND (:keyword IS NULL OR LOWER(r.title) LIKE :keyword)
         ORDER BY r.createdAt DESC
         """
     )
-    fun findByVisibility(visibility: RecipeVisibility, keyword: String?, pageable: Pageable): Page<Recipe>
+    fun findByVisibility(userId: Long, visibility: RecipeVisibility, keyword: String?, pageable: Pageable): Page<Recipe>
 
     /**
      * - 특정 사용자가 좋아요한 레시피를 최신 좋아요 순으로 페이징 조회한다.
@@ -78,6 +79,7 @@ interface RecipeRepository : JpaRepository<Recipe, Long> {
         JOIN RecipeLike rl ON rl.recipe = r
         WHERE rl.user.id = :userId
           AND r.deletedAt IS NULL
+          AND r.user.id NOT IN (SELECT b.blocked.id FROM UserBlock b WHERE b.blocker.id = :userId)
         ORDER BY rl.createdAt DESC
         """
     )

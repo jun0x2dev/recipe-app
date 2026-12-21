@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { confirmAction, notify } from '../../../components/dialog';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../auth/AuthContext';
 import { deleteAccount } from '../../auth/services/userApi';
@@ -77,25 +78,12 @@ export function MenuScreen() {
       await deleteAccount();
       handleSignOut();
     } catch (error) {
-      const message = error instanceof Error ? error.message : '계정 삭제에 실패했습니다.';
-      if (Platform.OS === 'web') window.alert(message);
-      else Alert.alert('계정 삭제', message);
+      notify('계정 삭제', error instanceof Error ? error.message : '계정 삭제에 실패했습니다.');
     }
   };
 
-  /**
-   * - 되돌릴 수 없으므로 한 번 더 확인한다. 웹은 Alert 버튼을 지원하지 않는다.
-   */
   const handleDeleteAccount = () => {
-    const message = '작성한 레시피와 좋아요가 모두 삭제되며 되돌릴 수 없습니다.';
-    if (Platform.OS === 'web') {
-      if (window.confirm(message)) withdraw();
-      return;
-    }
-    Alert.alert('계정을 삭제할까요?', message, [
-      { text: '취소', style: 'cancel' },
-      { text: '삭제', style: 'destructive', onPress: withdraw },
-    ]);
+    confirmAction('계정을 삭제할까요?', '작성한 레시피와 좋아요가 모두 삭제되며 되돌릴 수 없습니다.', '삭제', withdraw);
   };
 
   return (
@@ -126,6 +114,15 @@ export function MenuScreen() {
           title="좋아요한 레시피"
           description="내가 좋아요를 누른 레시피 모아보기"
           onPress={() => router.push('/menu/liked-recipes')}
+          themeText={theme.text}
+          themeMuted={theme.textMuted}
+          themeSurface={theme.surfaceMuted}
+        />
+        <MenuItem
+          icon="ban-outline"
+          title="차단한 사용자"
+          description="차단 목록 확인과 해제"
+          onPress={() => router.push('/menu/blocked-users')}
           themeText={theme.text}
           themeMuted={theme.textMuted}
           themeSurface={theme.surfaceMuted}

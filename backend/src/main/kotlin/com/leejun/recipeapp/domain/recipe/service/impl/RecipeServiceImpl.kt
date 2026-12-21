@@ -1,6 +1,7 @@
 package com.leejun.recipeapp.domain.recipe.service.impl
 
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
+import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
 import com.leejun.recipeapp.domain.recipe.dto.*
 import com.leejun.recipeapp.domain.recipe.entity.Recipe
 import com.leejun.recipeapp.domain.recipe.entity.RecipeLike
@@ -26,7 +27,8 @@ class RecipeServiceImpl(
     private val recipeRepository: RecipeRepository,
     private val recipeLikeRepository: RecipeLikeRepository,
     private val userRepository: UserRepository,
-    private val categoryClassifier: RecipeCategoryClassifier
+    private val categoryClassifier: RecipeCategoryClassifier,
+    private val userBlockRepository: UserBlockRepository
 ) : RecipeService {
 
     @Transactional
@@ -70,7 +72,7 @@ class RecipeServiceImpl(
 
     @Transactional
     override fun getRecipe(userId: Long, recipeId: Long): RecipeResponse {
-        val recipe = findActiveRecipeOrThrow(recipeId)
+        val recipe = findUnblockedRecipeOrThrow(userId, recipeId)
 
         if (recipe.user.id != userId && recipe.visibility != RecipeVisibility.PUBLIC) {
             throw CustomException(ErrorCode.RECIPE_ACCESS_DENIED)
@@ -98,7 +100,7 @@ class RecipeServiceImpl(
     @Transactional(readOnly = true)
     override fun getPublicRecipes(userId: Long, keyword: String?, pageable: Pageable): Page<RecipeListResponse> {
         val likeKeyword = keyword?.takeIf { it.isNotBlank() }?.let { "%${it.lowercase()}%" }
-        return recipeRepository.findByVisibility(RecipeVisibility.PUBLIC, likeKeyword, pageable)
+        return recipeRepository.findByVisibility(userId, RecipeVisibility.PUBLIC, likeKeyword, pageable)
             .map { recipe ->
                 val liked = recipeLikeRepository.existsByUserIdAndRecipeId(userId, recipe.id)
                 RecipeListResponse.from(recipe, liked)
@@ -140,7 +142,7 @@ class RecipeServiceImpl(
 
     @Transactional
     override fun toggleLike(userId: Long, recipeId: Long): Boolean {
-        val recipe = findActiveRecipeOrThrow(recipeId)
+        val recipe = findUnblockedRecipeOrThrow(userId, recipeId)
         val user = userRepository.findByIdAndDeletedAtIsNull(userId)
             ?: throw CustomException(ErrorCode.USER_NOT_FOUND)
 
@@ -173,6 +175,17 @@ class RecipeServiceImpl(
     private fun findActiveRecipeOrThrow(recipeId: Long): Recipe {
         return recipeRepository.findByIdAndDeletedAtIsNull(recipeId)
             ?: throw CustomException(ErrorCode.RECIPE_NOT_FOUND)
+    }
+
+    /** - 차단한 사용자의 레시피는 없는 것으로 취급한다. */
+    private fun findUnblockedRecipeOrThrow(userId: Long, recipeId: Long): Recipe {
+        val recipe = findActiveRecipeOrThrow(recipeId)
+
+        if (userBlockRepository.existsByBlockerIdAndBlockedId(userId, recipe.user.id)) {
+            throw CustomException(ErrorCode.RECIPE_NOT_FOUND)
+        }
+
+        return recipe
     }
 
     private fun findOwnedRecipeOrThrow(recipeId: Long, userId: Long): Recipe {

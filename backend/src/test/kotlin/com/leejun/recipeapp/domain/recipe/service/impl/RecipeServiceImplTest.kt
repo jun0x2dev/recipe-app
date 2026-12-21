@@ -2,6 +2,7 @@ package com.leejun.recipeapp.domain.recipe.service.impl
 
 import com.leejun.recipeapp.domain.auth.entity.User
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
+import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
 import com.leejun.recipeapp.domain.recipe.dto.CreateRecipeRequest
 import com.leejun.recipeapp.domain.recipe.dto.RecipeIngredientRequest
 import com.leejun.recipeapp.domain.recipe.dto.RecipeStepRequest
@@ -47,7 +48,13 @@ class RecipeServiceImplTest {
         userRepository = mockk()
         categoryClassifier = mockk()
         every { categoryClassifier.classify(any()) } returns null
-        recipeService = RecipeServiceImpl(recipeRepository, recipeLikeRepository, userRepository, categoryClassifier)
+        recipeService = RecipeServiceImpl(
+            recipeRepository,
+            recipeLikeRepository,
+            userRepository,
+            categoryClassifier,
+            mockk<UserBlockRepository> { every { existsByBlockerIdAndBlockedId(any(), any()) } returns false }
+        )
     }
 
     /**
