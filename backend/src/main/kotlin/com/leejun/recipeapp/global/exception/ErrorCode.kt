@@ -33,6 +33,8 @@ enum class ErrorCode(
     SIGNUP_DISABLED(HttpStatus.FORBIDDEN, "이메일 회원가입은 제공하지 않습니다."),
     AI_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "AI 요청이 너무 많습니다. 잠시 후 다시 시도해주세요."),
     AI_RECIPE_NOT_FOUND(HttpStatus.UNPROCESSABLE_ENTITY, "레시피 내용을 찾지 못했습니다."),
+    GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "그룹을 찾을 수 없습니다."),
+    GROUP_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "그룹은 20개까지, 한 그룹은 30명까지입니다."),
     COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."),
     REVIEW_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 후기를 남겼습니다."),
     RATING_REQUIRED(HttpStatus.BAD_REQUEST, "별점을 선택해주세요."),

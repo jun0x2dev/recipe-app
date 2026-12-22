@@ -148,6 +148,15 @@ export function MenuScreen() {
           themeMuted={theme.textMuted}
           themeSurface={theme.surfaceMuted}
         />
+        <MenuItem
+          icon="people-outline"
+          title="그룹"
+          description="함께 보는 레시피"
+          onPress={() => router.push('/menu/groups')}
+          themeText={theme.text}
+          themeMuted={theme.textMuted}
+          themeSurface={theme.surfaceMuted}
+        />
         {isAdmin ? (
           <MenuItem
             icon="shield-checkmark-outline"

@@ -25,6 +25,7 @@ import {
 import { confirmAction, notify } from '../../../components/dialog';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
 import { useAuth } from '../../auth/AuthContext';
+import { addToGroup, fetchGroups, GroupSummary } from '../../groups/services/groupApi';
 import { RecipeComments } from '../../comments/components/RecipeComments';
 import { RecipeShareCard } from '../components/RecipeShareCard';
 import { blockUser, ReportReason, reportRecipe } from '../services/moderationApi';
@@ -177,6 +178,17 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
     }
   };
 
+  const handleAddToGroup = async (group: GroupSummary) => {
+    if (!recipeId) return;
+    setIsActionSheetVisible(false);
+    try {
+      await addToGroup(group.id, recipeId);
+      notify('그룹에 담기', `${group.name}에 담았습니다.`);
+    } catch (error) {
+      notify('담기 실패', error instanceof Error ? error.message : '담지 못했습니다.');
+    }
+  };
+
   const handleReport = async (reason: ReportReason) => {
     if (!recipeId) return;
     setIsActionSheetVisible(false);
@@ -326,6 +338,8 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         onShare={handleShare}
         onShareImage={handleShareImage}
         onReport={handleReport}
+        onAddToGroup={handleAddToGroup}
+        canPassOn={isOwner || recipe.visibility === 'public'}
         onBlock={handleBlock}
       />
 
@@ -394,6 +408,8 @@ function ActionSheet({
   onDelete,
   onEdit,
   onShare,
+  onAddToGroup,
+  canPassOn,
   onShareImage,
   onReport,
   onBlock,
@@ -405,16 +421,33 @@ function ActionSheet({
   onDelete: () => void;
   onEdit: () => void;
   onShare: () => void;
+  onAddToGroup: (group: GroupSummary) => void;
+  /** 남의 비공개 레시피는 공유하거나 옮겨 담을 수 없다. */
+  canPassOn: boolean;
   onShareImage: () => void;
   onReport: (reason: ReportReason) => void;
   onBlock: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
   const [isChoosingReason, setIsChoosingReason] = useState(false);
+  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
+
+  const chooseGroup = async () => {
+    try {
+      const mine = await fetchGroups();
+      if (mine.length === 0) notify('그룹에 담기', '설정 > 그룹에서 먼저 그룹을 만들어 주세요.');
+      else setGroups(mine);
+    } catch {
+      notify('그룹에 담기', '그룹을 불러오지 못했습니다.');
+    }
+  };
 
   // 시트를 다시 열면 첫 화면부터 보여준다.
   useEffect(() => {
-    if (!isVisible) setIsChoosingReason(false);
+    if (!isVisible) {
+      setIsChoosingReason(false);
+      setGroups(null);
+    }
   }, [isVisible]);
 
   return (
@@ -422,15 +455,24 @@ function ActionSheet({
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.actionSheet} onPress={(event) => event.stopPropagation()}>
           <View style={styles.sheetHandle} />
-          {isChoosingReason ? (
+          {groups ? (
+            groups.map((group) => (
+              <SheetAction key={group.id} label={group.name} styles={styles} onPress={() => onAddToGroup(group)} />
+            ))
+          ) : isChoosingReason ? (
             reportReasons.map(({ reason, label }) => (
               <SheetAction key={reason} label={label} styles={styles} onPress={() => onReport(reason)} />
             ))
           ) : (
             <>
-              <SheetAction iconSvg={recipeDetailShareIconSvg} label="공유하기" styles={styles} onPress={onShare} />
-              {Platform.OS !== 'web' ? (
-                <SheetAction iconName="image-outline" label="이미지로 공유" styles={styles} onPress={onShareImage} />
+              {canPassOn ? (
+                <>
+                  <SheetAction iconSvg={recipeDetailShareIconSvg} label="공유하기" styles={styles} onPress={onShare} />
+                  {Platform.OS !== 'web' ? (
+                    <SheetAction iconName="image-outline" label="이미지로 공유" styles={styles} onPress={onShareImage} />
+                  ) : null}
+                  <SheetAction iconName="people-outline" label="그룹에 담기" styles={styles} onPress={chooseGroup} />
+                </>
               ) : null}
               {isOwner ? (
                 <>

@@ -59,6 +59,8 @@ function RootStack() {
         />
         <Stack.Screen name="menu/liked-recipes" options={{ title: '좋아요한 레시피' }} />
         <Stack.Screen name="menu/settings" options={{ title: '설정' }} />
+        <Stack.Screen name="menu/groups" options={{ title: '그룹' }} />
+        <Stack.Screen name="groups/[id]" options={{ title: '그룹' }} />
         <Stack.Screen name="menu/admin" options={{ title: '관리자' }} />
         <Stack.Screen name="menu/blocked-users" options={{ title: '차단한 사용자' }} />
       </Stack>

@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query
 
 interface RecipeReportRepository : JpaRepository<RecipeReport, Long> {
 
+    fun existsByRecipeId(recipeId: Long): Boolean
+
     fun existsByReporterIdAndRecipeId(reporterId: Long, recipeId: Long): Boolean
 
     /**

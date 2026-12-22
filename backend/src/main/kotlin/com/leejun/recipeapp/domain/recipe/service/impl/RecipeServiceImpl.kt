@@ -1,7 +1,10 @@
 package com.leejun.recipeapp.domain.recipe.service.impl
 
 import com.leejun.recipeapp.domain.recipe.dto.SharePreview
+import com.leejun.recipeapp.domain.auth.entity.UserRole
 import com.leejun.recipeapp.domain.auth.entity.UserStatus
+import com.leejun.recipeapp.domain.group.repository.GroupRecipeRepository
+import com.leejun.recipeapp.domain.moderation.repository.RecipeReportRepository
 import com.leejun.recipeapp.domain.comment.repository.RecipeCommentRepository
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
 import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
@@ -34,16 +37,24 @@ class RecipeServiceImpl(
     private val categoryClassifier: RecipeCategoryClassifier,
     private val userBlockRepository: UserBlockRepository,
     private val categoryRepository: RecipeCategoryRepository,
-    private val commentRepository: RecipeCommentRepository
+    private val commentRepository: RecipeCommentRepository,
+    private val groupRecipeRepository: GroupRecipeRepository,
+    private val reportRepository: RecipeReportRepository
 ) : RecipeService {
 
     override fun findAccessible(userId: Long, recipeId: Long): Recipe {
         val recipe = findUnblockedRecipeOrThrow(userId, recipeId)
-        if (recipe.user.id != userId && recipe.visibility != RecipeVisibility.PUBLIC) {
+        val open = recipe.user.id == userId || recipe.visibility == RecipeVisibility.PUBLIC
+        if (!open && groupRecipeRepository.countSharedWith(userId, recipeId) == 0L && !isReportReviewer(userId, recipeId)) {
             throw CustomException(ErrorCode.RECIPE_ACCESS_DENIED)
         }
         return recipe
     }
+
+    /** - 그룹에서 신고된 비공개 레시피는 관리자가 내용을 확인할 수 있어야 한다. */
+    private fun isReportReviewer(userId: Long, recipeId: Long): Boolean =
+        reportRepository.existsByRecipeId(recipeId) &&
+            userRepository.findByIdAndDeletedAtIsNull(userId)?.role == UserRole.ADMIN
 
     override fun getSharePreview(recipeId: Long): SharePreview? =
         recipeRepository.findByIdAndDeletedAtIsNull(recipeId)
