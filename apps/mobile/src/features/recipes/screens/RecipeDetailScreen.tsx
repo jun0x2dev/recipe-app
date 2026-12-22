@@ -20,7 +20,6 @@ import { captureRef } from 'react-native-view-shot';
 import {
   recipeDetailDeleteIconSvg,
   recipeDetailEditIconSvg,
-  recipeDetailShareIconSvg,
 } from '../../../assets/recipe-detail';
 import { confirmAction, notify } from '../../../components/dialog';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
@@ -105,24 +104,27 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
     }
   };
 
+  // 공유 링크는 도메인이 설정된 공개 레시피에만 있다.
+  const shareLink =
+    shareBaseUrl && recipe?.visibility === 'public' ? `${shareBaseUrl}/r/${recipe.id}` : null;
+
   /**
-   * - 네이티브 공유 시트를 연다.
-   * - 카카오톡, 메시지 등 받는 앱에서 바로 요리할 수 있게 재료와 조리 순서까지 글로 보낸다.
-   * - 공유 도메인이 설정된 공개 레시피는 링크를 함께 보낸다.
+   * - 네이티브 공유 시트를 연다. 링크가 있으면 받은 사람이 앱에서 보도록 소개와 링크만 보낸다.
+   * - 링크를 만들 수 없으면 받은 글만으로 요리할 수 있게 재료와 조리 순서를 보낸다.
    */
   const handleShare = async () => {
     if (!recipe) return;
     setIsActionSheetVisible(false);
-    try {
-      await Share.share({
-        message: [
-          [recipe.title, recipe.description].filter(Boolean).join('\n'),
+    const body = shareLink
+      ? []
+      : [
           recipe.ingredients.length > 0 && ['재료', ...recipe.ingredients.map((ingredient) => `• ${ingredient}`)].join('\n'),
           recipe.steps.length > 0 && ['조리방법', ...recipe.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n'),
-          shareBaseUrl && recipe.visibility === 'public' && `${shareBaseUrl}/r/${recipe.id}`,
-        ]
-          .filter(Boolean)
-          .join('\n\n'),
+        ];
+    try {
+      await Share.share({
+        message: [[recipe.title, recipe.description].filter(Boolean).join('\n'), ...body].filter(Boolean).join('\n\n'),
+        url: shareLink ?? undefined,
         title: recipe.title,
       });
     } catch {
@@ -134,7 +136,9 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
   const handleShareImage = async () => {
     setIsActionSheetVisible(false);
     try {
-      await Share.share({ url: await captureRef(shareCard, { format: 'png' }) });
+      const url = await captureRef(shareCard, { format: 'png' });
+      // 받는 앱에 따라 글을 버리고 이미지만 가져갈 수 있다.
+      await Share.share({ url, message: shareLink ?? undefined });
     } catch {
       notify('공유 실패', '이미지를 만들 수 없습니다.');
     }
@@ -321,6 +325,16 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         >
           <Text style={styles.startButtonText}>요리 시작</Text>
         </Pressable>
+        {isOwner || recipe.visibility === 'public' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="공유"
+            style={({ pressed }) => [styles.shareButton, { opacity: pressed ? 0.78 : 1 }]}
+            onPress={handleShare}
+          >
+            <Ionicons name="share-outline" size={24} color={styles.shareIcon.color} />
+          </Pressable>
+        ) : null}
       </View>
 
       {/* 화면 밖에 그려 두고 공유할 때만 찍는다. */}
@@ -335,7 +349,6 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         onClose={() => setIsActionSheetVisible(false)}
         onDelete={openDeleteModal}
         onEdit={handleEdit}
-        onShare={handleShare}
         onShareImage={handleShareImage}
         onReport={handleReport}
         onAddToGroup={handleAddToGroup}
@@ -407,7 +420,6 @@ function ActionSheet({
   onClose,
   onDelete,
   onEdit,
-  onShare,
   onAddToGroup,
   canPassOn,
   onShareImage,
@@ -420,7 +432,6 @@ function ActionSheet({
   onClose: () => void;
   onDelete: () => void;
   onEdit: () => void;
-  onShare: () => void;
   onAddToGroup: (group: GroupSummary) => void;
   /** 남의 비공개 레시피는 공유하거나 옮겨 담을 수 없다. */
   canPassOn: boolean;
@@ -467,7 +478,6 @@ function ActionSheet({
             <>
               {canPassOn ? (
                 <>
-                  <SheetAction iconSvg={recipeDetailShareIconSvg} label="공유하기" styles={styles} onPress={onShare} />
                   {Platform.OS !== 'web' ? (
                     <SheetAction iconName="image-outline" label="이미지로 공유" styles={styles} onPress={onShareImage} />
                   ) : null}
@@ -759,12 +769,24 @@ function createStyles(theme: AppTheme) {
     },
     bottomArea: {
       backgroundColor: colors.background,
+      flexDirection: 'row',
+      gap: 10,
       padding: 20,
     },
+    shareButton: {
+      alignItems: 'center',
+      backgroundColor: theme.surfaceMuted,
+      borderRadius: 20,
+      height: 60,
+      justifyContent: 'center',
+      width: 60,
+    },
+    shareIcon: { color: theme.text },
     startButton: {
       alignItems: 'center',
       backgroundColor: colors.button,
       borderRadius: 20,
+      flex: 1,
       height: 60,
       justifyContent: 'center',
       padding: 10,
