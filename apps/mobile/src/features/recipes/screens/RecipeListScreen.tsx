@@ -543,6 +543,7 @@ function RecipeListItem({ recipe, showBadge, onPress }: RecipeListItemProps) {
           >
             {recipe.likeCount}
           </Text>
+          {recipe.averageRating ? <Text style={styles.metaText}>★ {recipe.averageRating.toFixed(1)}</Text> : null}
         </View>
       </View>
 

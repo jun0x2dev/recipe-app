@@ -238,6 +238,7 @@ type RecipeListApiResponse = {
   likeCount: number;
   shareCount: number;
   liked: boolean;
+  averageRating: number | null;
   createdAt: string | null;
 };
 
@@ -269,6 +270,7 @@ function toRecipe(response: RecipeApiResponse): Recipe {
     likeCount: response.likeCount,
     shareCount: response.shareCount,
     liked: response.liked,
+    averageRating: null,
     category: toCategory(response.category),
     createdAt: response.createdAt?.slice(0, 10) ?? '',
   };
@@ -289,6 +291,7 @@ function toRecipeFromList(response: RecipeListApiResponse): Recipe {
     likeCount: response.likeCount,
     shareCount: response.shareCount,
     liked: response.liked,
+    averageRating: response.averageRating,
     category: toCategory(response.category),
     createdAt: response.createdAt?.slice(0, 10) ?? '',
   };

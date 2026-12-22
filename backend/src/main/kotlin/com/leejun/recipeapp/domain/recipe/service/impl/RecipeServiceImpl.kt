@@ -2,6 +2,7 @@ package com.leejun.recipeapp.domain.recipe.service.impl
 
 import com.leejun.recipeapp.domain.recipe.dto.SharePreview
 import com.leejun.recipeapp.domain.auth.entity.UserStatus
+import com.leejun.recipeapp.domain.comment.repository.RecipeCommentRepository
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
 import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
 import com.leejun.recipeapp.domain.recipe.dto.*
@@ -32,8 +33,17 @@ class RecipeServiceImpl(
     private val userRepository: UserRepository,
     private val categoryClassifier: RecipeCategoryClassifier,
     private val userBlockRepository: UserBlockRepository,
-    private val categoryRepository: RecipeCategoryRepository
+    private val categoryRepository: RecipeCategoryRepository,
+    private val commentRepository: RecipeCommentRepository
 ) : RecipeService {
+
+    override fun findAccessible(userId: Long, recipeId: Long): Recipe {
+        val recipe = findUnblockedRecipeOrThrow(userId, recipeId)
+        if (recipe.user.id != userId && recipe.visibility != RecipeVisibility.PUBLIC) {
+            throw CustomException(ErrorCode.RECIPE_ACCESS_DENIED)
+        }
+        return recipe
+    }
 
     override fun getSharePreview(recipeId: Long): SharePreview? =
         recipeRepository.findByIdAndDeletedAtIsNull(recipeId)
@@ -85,11 +95,7 @@ class RecipeServiceImpl(
 
     @Transactional
     override fun getRecipe(userId: Long, recipeId: Long): RecipeResponse {
-        val recipe = findUnblockedRecipeOrThrow(userId, recipeId)
-
-        if (recipe.user.id != userId && recipe.visibility != RecipeVisibility.PUBLIC) {
-            throw CustomException(ErrorCode.RECIPE_ACCESS_DENIED)
-        }
+        val recipe = findAccessible(userId, recipeId)
 
         // 본인 레시피가 아닐 때만 조회수를 증가시킨다.
         if (recipe.user.id != userId) {
@@ -148,7 +154,7 @@ class RecipeServiceImpl(
 
     @Transactional
     override fun toggleLike(userId: Long, recipeId: Long): Boolean {
-        val recipe = findUnblockedRecipeOrThrow(userId, recipeId)
+        val recipe = findAccessible(userId, recipeId)
         val user = userRepository.findByIdAndDeletedAtIsNull(userId)
             ?: throw CustomException(ErrorCode.USER_NOT_FOUND)
 
@@ -172,10 +178,7 @@ class RecipeServiceImpl(
 
     @Transactional(readOnly = true)
     override fun getLikedRecipes(userId: Long, pageable: Pageable): Page<RecipeListResponse> {
-        return recipeRepository.findLikedRecipes(userId, pageable)
-            .map { recipe ->
-                RecipeListResponse.from(recipe, liked = true)
-            }
+        return toListResponses(userId, recipeRepository.findLikedRecipes(userId, pageable))
     }
 
     private fun findActiveRecipeOrThrow(recipeId: Long): Recipe {
@@ -186,7 +189,8 @@ class RecipeServiceImpl(
     /** - 좋아요 여부는 페이지 전체를 한 번에 조회한다. */
     private fun toListResponses(userId: Long, recipes: Page<Recipe>): Page<RecipeListResponse> {
         val likedIds = recipeLikeRepository.findLikedRecipeIds(userId, recipes.content.map { it.id }).toSet()
-        return recipes.map { RecipeListResponse.from(it, it.id in likedIds) }
+        val ratings = commentRepository.summarize(recipes.content.map { it.id }).associateBy { it.recipeId }
+        return recipes.map { RecipeListResponse.from(it, it.id in likedIds, ratings[it.id]?.average, ratings[it.id]?.count ?: 0) }
     }
 
     /** - 차단한 사용자의 레시피는 없는 것으로 취급한다. */

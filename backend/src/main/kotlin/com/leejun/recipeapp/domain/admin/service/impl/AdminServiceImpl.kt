@@ -7,6 +7,7 @@ import com.leejun.recipeapp.domain.auth.entity.UserRole
 import com.leejun.recipeapp.domain.auth.entity.UserStatus
 import com.leejun.recipeapp.domain.auth.repository.RefreshTokenRepository
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
+import com.leejun.recipeapp.domain.comment.repository.CommentReportRepository
 import com.leejun.recipeapp.domain.moderation.repository.RecipeReportRepository
 import com.leejun.recipeapp.domain.recipe.repository.RecipeRepository
 import com.leejun.recipeapp.global.exception.CustomException
@@ -23,7 +24,8 @@ class AdminServiceImpl(
     private val userRepository: UserRepository,
     private val refreshTokenRepository: RefreshTokenRepository,
     private val recipeRepository: RecipeRepository,
-    private val reportRepository: RecipeReportRepository
+    private val reportRepository: RecipeReportRepository,
+    private val commentReportRepository: CommentReportRepository
 ) : AdminService {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -40,7 +42,8 @@ class AdminServiceImpl(
             members = userRepository.countByDeletedAtIsNull(),
             newInPeriod = userRepository.countByDeletedAtIsNullAndCreatedAtAfter(period),
             recipes = recipeRepository.countByDeletedAtIsNull(),
-            pendingReports = reportRepository.findPending(PageRequest.of(0, 1)).totalElements
+            pendingReports = reportRepository.findPending(PageRequest.of(0, 1)).totalElements +
+                commentReportRepository.findPending(PageRequest.of(0, 1)).totalElements
         )
     }
 

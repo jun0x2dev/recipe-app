@@ -38,7 +38,7 @@ class RecipeListQueryTest {
         val page = recipeService.getPublicRecipes(user.id, "목록", PageRequest.of(0, 20))
 
         assertEquals(listOf(recipes[3].id), page.content.filter { it.liked }.map { it.id })
-        assertTrue(statistics.prepareStatementCount <= 3, "queries: ${statistics.prepareStatementCount}")
+        assertTrue(statistics.prepareStatementCount <= 4, "queries: ${statistics.prepareStatementCount}")
     }
 
     @Test

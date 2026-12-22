@@ -1,6 +1,4 @@
-import { authConfig } from '../../auth/services/authConfig';
-import { authFetch } from '../../auth/services/session';
-import { ApiResponse } from '../../auth/types/auth';
+import { apiRequest } from '../../auth/services/apiRequest';
 
 export type Stats = {
   activeNow: number;
@@ -28,17 +26,17 @@ export type SuspendedUser = { userId: number; nickname: string };
 
 /** - 관리자 메뉴를 보여줄지 정한다. 권한 검사는 서버가 한다. */
 export async function fetchIsAdmin(): Promise<boolean> {
-  const me = await request<{ role: string }>('/api/v1/users/me');
+  const me = await apiRequest<{ role: string }>('/api/v1/users/me');
   return me.role === 'ADMIN';
 }
 
-export const fetchStats = (days: number) => request<Stats>(`/api/v1/admin/stats?days=${days}`);
-export const fetchReports = async () => (await request<{ content: Report[] }>('/api/v1/admin/reports')).content;
-export const fetchSuspendedUsers = () => request<SuspendedUser[]>('/api/v1/admin/users/suspended');
-export const dismissReport = (id: number) => request<void>(`/api/v1/admin/reports/${id}`, 'DELETE');
-export const takeDownRecipe = (id: number) => request<void>(`/api/v1/admin/recipes/${id}`, 'DELETE');
-export const suspendUser = (id: number) => request<void>(`/api/v1/admin/users/${id}/suspend`, 'POST');
-export const unsuspendUser = (id: number) => request<void>(`/api/v1/admin/users/${id}/suspend`, 'DELETE');
+export const fetchStats = (days: number) => apiRequest<Stats>(`/api/v1/admin/stats?days=${days}`);
+export const fetchReports = async () => (await apiRequest<{ content: Report[] }>('/api/v1/admin/reports')).content;
+export const fetchSuspendedUsers = () => apiRequest<SuspendedUser[]>('/api/v1/admin/users/suspended');
+export const dismissReport = (id: number) => apiRequest<void>(`/api/v1/admin/reports/${id}`, 'DELETE');
+export const takeDownRecipe = (id: number) => apiRequest<void>(`/api/v1/admin/recipes/${id}`, 'DELETE');
+export const suspendUser = (id: number) => apiRequest<void>(`/api/v1/admin/users/${id}/suspend`, 'POST');
+export const unsuspendUser = (id: number) => apiRequest<void>(`/api/v1/admin/users/${id}/suspend`, 'DELETE');
 
 export type NewMenu = {
   name: string;
@@ -50,18 +48,22 @@ export type NewMenu = {
   night: boolean;
 };
 
-export const addMenu = (menu: NewMenu) => request<void>('/api/v1/admin/menus', 'POST', menu);
+export type CommentReport = {
+  id: number;
+  commentId: number;
+  recipeId: number;
+  recipeTitle: string;
+  authorId: number;
+  authorNickname: string;
+  content: string;
+  reason: Report['reason'];
+  elapsedHours: number;
+};
 
-async function request<T>(path: string, method = 'GET', payload?: unknown): Promise<T> {
-  const response = await authFetch(`${authConfig.apiBaseUrl}${path}`, {
-    method,
-    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
-    body: payload ? JSON.stringify(payload) : undefined,
-  });
-  const body = (await response.json().catch(() => null)) as ApiResponse<T> | null;
+export const fetchCommentReports = async () =>
+  (await apiRequest<{ content: CommentReport[] }>('/api/v1/admin/comment-reports')).content;
+export const dismissCommentReport = (id: number) => apiRequest<void>(`/api/v1/admin/comment-reports/${id}`, 'DELETE');
+export const takeDownComment = (id: number) => apiRequest<void>(`/api/v1/admin/comments/${id}`, 'DELETE');
 
-  if (!response.ok) {
-    throw new Error(body?.error?.message ?? '요청 처리 중 오류가 발생했습니다.');
-  }
-  return body?.data as T;
-}
+export const addMenu = (menu: NewMenu) => apiRequest<void>('/api/v1/admin/menus', 'POST', menu);
+

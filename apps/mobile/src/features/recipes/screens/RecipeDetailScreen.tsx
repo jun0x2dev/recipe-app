@@ -25,6 +25,7 @@ import {
 import { confirmAction, notify } from '../../../components/dialog';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
 import { useAuth } from '../../auth/AuthContext';
+import { RecipeComments } from '../../comments/components/RecipeComments';
 import { RecipeShareCard } from '../components/RecipeShareCard';
 import { blockUser, ReportReason, reportRecipe } from '../services/moderationApi';
 import { deleteRecipe, fetchRecipe, toggleLike } from '../services/recipeApi';
@@ -229,7 +230,12 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
         onMorePress={() => setIsActionSheetVisible(true)}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.topSection}>
           <View style={styles.titleBlock}>
             <View style={styles.titleRow}>
@@ -288,6 +294,10 @@ export function RecipeDetailScreen({ recipeId }: RecipeDetailScreenProps) {
               ))}
             </View>
           </View>
+        ) : null}
+
+        {recipe.visibility === 'public' ? (
+          <RecipeComments recipeId={recipe.id} isOwner={isOwner} theme={theme} />
         ) : null}
       </ScrollView>
 

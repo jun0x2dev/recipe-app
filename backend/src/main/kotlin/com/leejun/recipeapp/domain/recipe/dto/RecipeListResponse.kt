@@ -21,7 +21,9 @@ data class RecipeListResponse(
     val likeCount: Long,
     val shareCount: Long,
     val liked: Boolean,
-    val createdAt: LocalDateTime?
+    val createdAt: LocalDateTime?,
+    val averageRating: Double?,
+    val reviewCount: Long
 ) {
     companion object {
         /**
@@ -29,7 +31,7 @@ data class RecipeListResponse(
          * - liked는 요청 사용자의 좋아요 여부를 나타낸다.
          * - category는 자동 분류된 카테고리 정보를 포함한다.
          */
-        fun from(recipe: Recipe, liked: Boolean): RecipeListResponse =
+        fun from(recipe: Recipe, liked: Boolean, averageRating: Double? = null, reviewCount: Long = 0): RecipeListResponse =
             RecipeListResponse(
                 id = recipe.id,
                 userId = recipe.user.id,
@@ -43,7 +45,9 @@ data class RecipeListResponse(
                 likeCount = recipe.likeCount,
                 shareCount = recipe.shareCount,
                 liked = liked,
-                createdAt = recipe.createdAt
+                createdAt = recipe.createdAt,
+                averageRating = averageRating,
+                reviewCount = reviewCount
             )
     }
 }

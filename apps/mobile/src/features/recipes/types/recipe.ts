@@ -36,6 +36,8 @@ export type Recipe = {
   likeCount: number;
   shareCount: number;
   liked: boolean;
+  /** 목록 응답에만 있다. 후기가 없으면 null이다. */
+  averageRating: number | null;
   category: RecipeCategory | null;
   createdAt: string;
 };

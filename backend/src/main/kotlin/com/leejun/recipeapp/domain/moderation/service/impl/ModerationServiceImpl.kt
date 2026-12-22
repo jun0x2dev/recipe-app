@@ -9,7 +9,7 @@ import com.leejun.recipeapp.domain.moderation.entity.UserBlock
 import com.leejun.recipeapp.domain.moderation.repository.RecipeReportRepository
 import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
 import com.leejun.recipeapp.domain.moderation.service.ModerationService
-import com.leejun.recipeapp.domain.recipe.entity.RecipeVisibility
+import com.leejun.recipeapp.domain.recipe.service.RecipeService
 import com.leejun.recipeapp.domain.recipe.repository.RecipeRepository
 import com.leejun.recipeapp.global.exception.CustomException
 import com.leejun.recipeapp.global.exception.ErrorCode
@@ -25,7 +25,8 @@ class ModerationServiceImpl(
     private val reportRepository: RecipeReportRepository,
     private val blockRepository: UserBlockRepository,
     private val recipeRepository: RecipeRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val recipeService: RecipeService
 ) : ModerationService {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -33,11 +34,8 @@ class ModerationServiceImpl(
     @Transactional
     override fun reportRecipe(userId: Long, recipeId: Long, reason: ReportReason) {
         val reporter = findUser(userId)
-        val recipe = recipeRepository.findByIdAndDeletedAtIsNull(recipeId)
-            ?: throw CustomException(ErrorCode.RECIPE_NOT_FOUND)
-
+        val recipe = recipeService.findAccessible(userId, recipeId)
         if (recipe.user.id == userId) throw CustomException(ErrorCode.CANNOT_REPORT_OWN_RECIPE)
-        if (recipe.visibility != RecipeVisibility.PUBLIC) throw CustomException(ErrorCode.RECIPE_ACCESS_DENIED)
         if (reportRepository.existsByReporterIdAndRecipeId(userId, recipeId)) {
             throw CustomException(ErrorCode.REPORT_ALREADY_EXISTS)
         }

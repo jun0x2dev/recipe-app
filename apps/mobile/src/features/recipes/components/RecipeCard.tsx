@@ -63,6 +63,9 @@ export function RecipeCard({ recipe, theme, onPress }: RecipeCardProps) {
           <Text style={[styles.meta, { color: recipe.liked ? theme.danger : theme.textMuted }]}>
             {recipe.liked ? '♥' : '♡'} {recipe.likeCount}
           </Text>
+          {recipe.averageRating ? (
+            <Text style={[styles.meta, { color: theme.textMuted }]}>★ {recipe.averageRating.toFixed(1)}</Text>
+          ) : null}
         </View>
       </View>
     </Pressable>

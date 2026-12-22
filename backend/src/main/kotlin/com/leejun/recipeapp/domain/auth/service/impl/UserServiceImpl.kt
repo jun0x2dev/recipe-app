@@ -5,6 +5,7 @@ import com.leejun.recipeapp.domain.auth.repository.RefreshTokenRepository
 import com.leejun.recipeapp.domain.auth.repository.UserAuthProviderRepository
 import com.leejun.recipeapp.domain.auth.repository.UserRepository
 import com.leejun.recipeapp.domain.auth.service.UserService
+import com.leejun.recipeapp.domain.comment.service.CommentService
 import com.leejun.recipeapp.domain.menu.repository.MenuEventRepository
 import com.leejun.recipeapp.domain.moderation.repository.RecipeReportRepository
 import com.leejun.recipeapp.domain.moderation.repository.UserBlockRepository
@@ -27,7 +28,8 @@ class UserServiceImpl(
     private val recipeLikeRepository: RecipeLikeRepository,
     private val recipeReportRepository: RecipeReportRepository,
     private val userBlockRepository: UserBlockRepository,
-    private val menuEventRepository: MenuEventRepository
+    private val menuEventRepository: MenuEventRepository,
+    private val commentService: CommentService
 ) : UserService {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -53,6 +55,7 @@ class UserServiceImpl(
         recipeReportRepository.deleteAllRelatedToUser(userId)
         userBlockRepository.deleteAllRelatedToUser(userId)
         menuEventRepository.deleteAllByUserId(userId)
+        commentService.purgeUser(userId)
         // 재료와 조리 단계는 연관관계 cascade로 함께 지워진다.
         recipeRepository.deleteAll(recipeRepository.findAllByUserId(userId))
         userAuthProviderRepository.deleteAllByUserId(userId)

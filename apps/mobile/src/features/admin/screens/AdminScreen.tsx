@@ -9,7 +9,10 @@ import { confirmAction, notify } from '../../../components/dialog';
 import { Screen } from '../../../components/Screen';
 import { AppTheme, useAppTheme } from '../../../theme/useAppTheme';
 import {
+  CommentReport,
+  dismissCommentReport,
   dismissReport,
+  fetchCommentReports,
   fetchReports,
   fetchStats,
   fetchSuspendedUsers,
@@ -17,6 +20,7 @@ import {
   Stats,
   suspendUser,
   SuspendedUser,
+  takeDownComment,
   takeDownRecipe,
   unsuspendUser,
 } from '../services/adminApi';
@@ -39,19 +43,22 @@ export function AdminScreen() {
   const [days, setDays] = useState(7);
   const [stats, setStats] = useState<Stats | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
+  const [commentReports, setCommentReports] = useState<CommentReport[]>([]);
   const [suspended, setSuspended] = useState<SuspendedUser[]>([]);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      const [nextStats, nextReports, nextSuspended] = await Promise.all([
+      const [nextStats, nextReports, nextCommentReports, nextSuspended] = await Promise.all([
         fetchStats(days),
         fetchReports(),
+        fetchCommentReports(),
         fetchSuspendedUsers(),
       ]);
       setStats(nextStats);
       setReports(nextReports);
+      setCommentReports(nextCommentReports);
       setSuspended(nextSuspended);
     } catch (error) {
       setFailed(true);
@@ -126,12 +133,55 @@ export function AdminScreen() {
 
       {tab === 'reports' ? (
         <>
-          {reports.length === 0 ? (
+          {reports.length === 0 && commentReports.length === 0 ? (
             <>
               <DdongLottie speechText="처리할 신고가 없어!" style={styles.ddong} />
               <Text style={styles.note}>새 신고가 들어오면 여기에 표시됩니다.</Text>
             </>
           ) : null}
+          {commentReports.map((report) => {
+            const left = DEADLINE_HOURS - report.elapsedHours;
+            return (
+              <View key={`comment-${report.id}`} style={styles.card}>
+                <View style={styles.cardHead}>
+                  <Text numberOfLines={4} style={styles.cardTitle}>
+                    “{report.content}”
+                  </Text>
+                  <Text style={[styles.deadline, left <= 6 && styles.deadlineUrgent]}>
+                    {left > 0 ? `${left}시간 남음` : '기한 지남'}
+                  </Text>
+                </View>
+                <Text style={styles.noteLeft}>
+                  {report.authorNickname}님이 {report.recipeTitle}에 남긴 글, 신고 사유: {reasons[report.reason]}
+                </Text>
+                <View style={styles.actions}>
+                  <Action label="문제없음" styles={styles} onPress={() => run(() => dismissCommentReport(report.id))} />
+                  <Action
+                    label="작성자 정지"
+                    styles={styles}
+                    onPress={() =>
+                      confirmAction(
+                        '작성자를 정지할까요?',
+                        `${report.authorNickname}님의 로그인이 막히고 공개 레시피와 글이 숨겨집니다.`,
+                        '정지',
+                        () => run(() => suspendUser(report.authorId)),
+                      )
+                    }
+                  />
+                  <Action
+                    label="삭제"
+                    danger
+                    styles={styles}
+                    onPress={() =>
+                      confirmAction('글을 삭제할까요?', report.content, '삭제', () =>
+                        run(() => takeDownComment(report.commentId)),
+                      )
+                    }
+                  />
+                </View>
+              </View>
+            );
+          })}
           {reports.map((report) => {
             const left = DEADLINE_HOURS - report.elapsedHours;
             return (
